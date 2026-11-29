@@ -15,6 +15,8 @@ import {
   type ValoresMeta,
 } from "@/domain/meta/formulario";
 import { pesos } from "@/domain/meta/presentacion";
+import { enfocarPrimerError } from "@/lib/enfocar-error";
+import { llamarAccion } from "@/lib/sin-conexion";
 import type { Meta, MetaCambio, MetaCuerpo, MetaDetalle, ModoMeta } from "@/domain/meta/tipos";
 import type { Cuenta } from "@/services/cuentas";
 import { Boton } from "../boton";
@@ -23,6 +25,7 @@ import { CampoSubrayado } from "../campo-subrayado";
 import { FichaCuenta } from "../captura/ficha-cuenta";
 import { ConfirmarDescarte } from "../captura/panel-captura";
 import { EnlaceTexto } from "../enlace-texto";
+import { useFocoDeRegreso } from "@/lib/foco-de-regreso";
 import { MensajeError } from "../mensaje-error";
 import { OpcionUnica } from "../opcion-unica";
 import { PanelLateral, type ControlPanel } from "../panel-lateral";
@@ -87,6 +90,7 @@ export function PanelMeta({ meta, fechaHoy, metas, cuentas, acciones, rutaCierre
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   const [confirmandoDescarte, setConfirmandoDescarte] = useState(false);
   const [pendiente, iniciar] = useTransition();
+  const devolverFoco = useFocoDeRegreso();
 
   const admitidas = cuentas ? cuentasAdmitidas(valores.modo, cuentas, metas, meta?.id) : [];
   const cuentaMeta = cuentas?.find((c) => c.id === valores.cuentaId) ?? null;
@@ -102,6 +106,7 @@ export function PanelMeta({ meta, fechaHoy, metas, cuentas, acciones, rutaCierre
 
   async function cerrar(destino = rutaCierre) {
     await panel.current?.cerrar();
+    devolverFoco();
     if (alCerrar) alCerrar(destino);
     else router.replace(destino, { scroll: false });
   }
@@ -142,8 +147,10 @@ export function PanelMeta({ meta, fechaHoy, metas, cuentas, acciones, rutaCierre
   }
 
   function mostrarFallo(resultado: Fallo) {
-    if (resultado.campo) setErrores({ [resultado.campo]: resultado.mensaje });
-    else setErrorGeneral(resultado.mensaje);
+    if (resultado.campo) {
+      setErrores({ [resultado.campo]: resultado.mensaje });
+      enfocarPrimerError(ID_FORMULARIO);
+    } else setErrorGeneral(resultado.mensaje);
     if (REFRESCAN.has(resultado.codigo)) router.refresh();
   }
 
@@ -154,6 +161,7 @@ export function PanelMeta({ meta, fechaHoy, metas, cuentas, acciones, rutaCierre
     const validacion = validarMeta(valores, alta);
     if ("errores" in validacion) {
       setErrores(validacion.errores);
+      enfocarPrimerError(ID_FORMULARIO);
       return;
     }
     if (!alta && cambio === null) return;
@@ -162,7 +170,7 @@ export function PanelMeta({ meta, fechaHoy, metas, cuentas, acciones, rutaCierre
     const cuerpo = validacion.cuerpo;
     const enviado = cambio;
     iniciar(async () => {
-      const resultado = meta && enviado ? await acciones.editar(meta.id, enviado) : await acciones.crear(cuerpo);
+      const resultado = await llamarAccion(() => (meta && enviado ? acciones.editar(meta.id, enviado) : acciones.crear(cuerpo)));
       if (resultado.ok) await cerrar(rutaMeta(resultado.id));
       else mostrarFallo(resultado);
     });
@@ -192,7 +200,10 @@ export function PanelMeta({ meta, fechaHoy, metas, cuentas, acciones, rutaCierre
     <PanelLateral ref={panel} titulo={alta ? "Nueva meta" : "Editar meta"} ancho="amplio" alSolicitarCierre={solicitarCierre} pie={pie}>
       {cuentas === null ? (
         <div role="alert" className="flex flex-col items-start gap-4">
-          <p className="text-cuerpo font-semibold">No pudimos cargar tus cuentas.</p>
+          <div className="flex flex-col gap-1">
+            <p className="text-cuerpo font-semibold">No pudimos cargar tus cuentas.</p>
+            <p className="text-cuerpo text-secundario">Revisa tu conexión e intenta de nuevo.</p>
+          </div>
           <Boton variante="secundario" onClick={() => router.refresh()}>
             Reintentar
           </Boton>
@@ -265,12 +276,14 @@ export function PanelMeta({ meta, fechaHoy, metas, cuentas, acciones, rutaCierre
                   <div className="flex flex-col gap-2">
                     <span className="text-etiqueta text-secundario">Desde</span>
                     <div role="group" aria-label="Desde" className="grid grid-cols-2 gap-2">
-                      <FichaCuenta
-                        cuenta={{ ...cuentaMeta, nombre: `Ya está en ${cuentaMeta.nombre}` }}
-                        elegida={valores.origenId === null}
-                        sinSaldo
-                        alPulsar={() => cambiar("origenId", null, "cuentaOrigenId")}
-                      />
+                      <div className="col-span-2 flex flex-col">
+                        <FichaCuenta
+                          cuenta={{ ...cuentaMeta, nombre: `Ya está en ${cuentaMeta.nombre}` }}
+                          elegida={valores.origenId === null}
+                          sinSaldo
+                          alPulsar={() => cambiar("origenId", null, "cuentaOrigenId")}
+                        />
+                      </div>
                       {origenes.map((c) => (
                         <FichaCuenta key={c.id} cuenta={c} elegida={c.id === valores.origenId} alPulsar={() => cambiar("origenId", c.id, "cuentaOrigenId")} />
                       ))}

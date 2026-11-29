@@ -20,7 +20,7 @@ import { MensajeError } from "../mensaje-error";
 import { OpcionUnica } from "../opcion-unica";
 import { PanelLateral, type ControlPanel } from "../panel-lateral";
 import { llamarAccion } from "@/lib/sin-conexion";
-import { useFocoDeRegreso } from "./foco-de-regreso";
+import { useFocoDeRegreso } from "@/lib/foco-de-regreso";
 import { rutaInversion } from "./rutas";
 
 type Fallo = { ok: false; codigo: string; mensaje: string; campo?: CampoInversion };

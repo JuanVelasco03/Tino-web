@@ -4,11 +4,13 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { accionesMeta, type AccionMeta } from "@/domain/meta/presentacion";
+import { llamarAccion } from "@/lib/sin-conexion";
 import type { MetaDetalle } from "@/domain/meta/tipos";
 import { BloqueEliminar, PedirEliminar } from "../bloque-eliminar";
 import { Boton, BOTON_ENLACE } from "../boton";
 import { rutaInversion } from "../inversiones/rutas";
 import { MensajeError } from "../mensaje-error";
+import { useFocoEnLugar } from "./foco-en-lugar";
 import { RUTA_ARCHIVADAS, RUTA_METAS, rutaEditar, rutaMeta, rutaRegistrar } from "./rutas";
 
 type Fallo = { ok: false; codigo: string; mensaje: string };
@@ -50,6 +52,7 @@ export function AccionesMeta({ meta: m, acciones, alNavegar }: Props) {
   const [confirmando, setConfirmando] = useState(false);
   const [errorBorrado, setErrorBorrado] = useState<string | null>(null);
   const [pendiente, iniciar] = useTransition();
+  const lugarBorrado = useFocoEnLugar(confirmando);
   const lista = accionesMeta(m);
   const archivada = m.archivadaEn !== null;
 
@@ -63,7 +66,7 @@ export function AccionesMeta({ meta: m, acciones, alNavegar }: Props) {
     setError(null);
     setEnCurso(accion);
     iniciar(async () => {
-      const resultado = await acciones[accion](m.id);
+      const resultado = await llamarAccion(() => acciones[accion](m.id));
       setEnCurso(null);
       if (resultado.ok) {
         navegar(destino);
@@ -79,7 +82,7 @@ export function AccionesMeta({ meta: m, acciones, alNavegar }: Props) {
     setErrorBorrado(null);
     setEnCurso("eliminar");
     iniciar(async () => {
-      const resultado = await acciones.eliminar(m.id);
+      const resultado = await llamarAccion(() => acciones.eliminar(m.id));
       setEnCurso(null);
       if (resultado.ok || resultado.codigo === "META_NO_ENCONTRADA") {
         navegar(archivada ? RUTA_ARCHIVADAS : RUTA_METAS);
@@ -141,24 +144,27 @@ export function AccionesMeta({ meta: m, acciones, alNavegar }: Props) {
       )}
       {lista.includes("registrar_retiro") && <p className="text-etiqueta font-normal text-secundario">Para archivarla, retira lo apartado.</p>}
       {error && <MensajeError mensaje={error} />}
-      {lista.includes("eliminar") &&
-        (confirmando ? (
-          <BloqueEliminar
-            nombre={m.nombre}
-            detalle={detalleEliminar(m)}
-            alConfirmar={eliminar}
-            alCancelar={() => {
-              setConfirmando(false);
-              setErrorBorrado(null);
-            }}
-            pendiente={enCurso === "eliminar"}
-            error={errorBorrado}
-          />
-        ) : (
-          <PedirEliminar onClick={() => setConfirmando(true)} disabled={pendiente}>
-            Eliminar meta…
-          </PedirEliminar>
-        ))}
+      {lista.includes("eliminar") && (
+        <div ref={lugarBorrado} className={`flex flex-col ${confirmando ? "asentar" : ""}`}>
+          {confirmando ? (
+            <BloqueEliminar
+              nombre={m.nombre}
+              detalle={detalleEliminar(m)}
+              alConfirmar={eliminar}
+              alCancelar={() => {
+                setConfirmando(false);
+                setErrorBorrado(null);
+              }}
+              pendiente={enCurso === "eliminar"}
+              error={errorBorrado}
+            />
+          ) : (
+            <PedirEliminar onClick={() => setConfirmando(true)} disabled={pendiente}>
+              Eliminar meta…
+            </PedirEliminar>
+          )}
+        </div>
+      )}
     </div>
   );
 }

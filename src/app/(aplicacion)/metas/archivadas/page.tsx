@@ -39,7 +39,9 @@ export default async function PaginaMetasArchivadas({ searchParams }: PageProps<
   const soloLista = idPedido !== undefined ? "hidden md:flex" : "flex";
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="group/metas asentar flex flex-col gap-8">
+      {/* Móvil con `?meta`: la cabecera se oculta; el título sigue para lectores de pantalla. */}
+      {idPedido !== undefined && <h1 className="sr-only md:hidden">Metas archivadas</h1>}
       <header className={`${soloLista} flex-col items-start gap-1`}>
         <EnlaceTexto href={RUTA_METAS} className="-ml-1 gap-1">
           <ChevronLeft size={18} strokeWidth={1.5} aria-hidden />
@@ -56,7 +58,9 @@ export default async function PaginaMetasArchivadas({ searchParams }: PageProps<
             <ListaMetasArchivadas metas={metas} elegida={detalle?.id ?? null} />
           </div>
           {detalle && (
-            <div className={`min-w-0 ${idPedido !== undefined ? "" : "hidden md:block"}`}>
+            <div
+              className={`min-w-0 transition-opacity duration-150 ease-llegada group-has-[[data-pendiente]]/metas:opacity-50 ${idPedido !== undefined ? "" : "hidden md:block"}`}
+            >
               <DetalleMeta
                 key={detalle.id}
                 detalle={detalle}

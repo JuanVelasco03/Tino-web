@@ -8,6 +8,7 @@ import { AccionesMeta, type AccionesDetalleMeta } from "@/components/metas/accio
 import { BarraAvance } from "@/components/metas/barra-avance";
 import { CampoFechaMeta } from "@/components/metas/campo-fecha-meta";
 import { DetalleMeta } from "@/components/metas/detalle-meta";
+import { EsqueletoMetas } from "@/components/metas/esqueleto-metas";
 import { ListaMetas, ListaMetasArchivadas, TotalesCabecera } from "@/components/metas/lista-metas";
 import { PanelAporte, type AccionesPanelAporte } from "@/components/metas/panel-aporte";
 import { PanelMeta, type AccionesPanelMeta } from "@/components/metas/panel-meta";
@@ -327,6 +328,20 @@ export function MuestraMetas({ sufijo }: { sufijo: string }) {
         <div className="min-w-0">
           <Etiqueta>Detalle · archivada (solo lectura)</Etiqueta>
           <Detalle d={d.motoArchivada} archivada />
+        </div>
+      </div>
+
+      <div>
+        <Etiqueta>Esqueleto · cabecera, lista y detalle (forma real, bloques `linea`, sin cifras)</Etiqueta>
+        <div data-muestra="esqueleto-metas">
+          <EsqueletoMetas />
+        </div>
+      </div>
+
+      <div>
+        <Etiqueta>Esqueleto · archivadas (lista sin grupos ni ritmo)</Etiqueta>
+        <div data-muestra="esqueleto-metas-archivadas">
+          <EsqueletoMetas archivadas />
         </div>
       </div>
 

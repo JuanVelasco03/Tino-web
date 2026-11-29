@@ -156,7 +156,9 @@ export default async function PaginaMetas({ searchParams }: PageProps<"/metas">)
 
   return (
     <>
-      <div className="flex flex-col gap-8">
+      <div className="group/metas asentar flex flex-col gap-8">
+        {/* Móvil con `?meta`: la cabecera se oculta; el título sigue para lectores de pantalla. */}
+        {idPedido !== undefined && <h1 className="sr-only md:hidden">Metas de ahorro</h1>}
         <header className={`${soloLista} flex-col gap-1`}>
           <div className="flex items-end justify-between gap-6">
             <h1 className="text-titulo-1">
@@ -203,7 +205,9 @@ export default async function PaginaMetas({ searchParams }: PageProps<"/metas">)
               </EnlaceTexto>
             </div>
             {detalle && (
-              <div className={`min-w-0 ${idPedido !== undefined ? "" : "hidden md:block"}`}>
+              <div
+                className={`min-w-0 transition-opacity duration-150 ease-llegada group-has-[[data-pendiente]]/metas:opacity-50 ${idPedido !== undefined ? "" : "hidden md:block"}`}
+              >
                 <DetalleMeta
                   key={detalle.id}
                   detalle={detalle}

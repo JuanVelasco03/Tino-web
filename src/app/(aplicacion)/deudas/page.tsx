@@ -138,7 +138,7 @@ export default async function PaginaDeudas({ searchParams }: PageProps<"/deudas"
             {detalle && (
               // Mientras llega otra persona, el detalle viejo se atenúa (marca de `ListaPrestamos`).
               <div
-                className={`min-w-0 flex-col gap-6 transition-opacity duration-150 ease-llegada group-has-[[data-prestamo-pendiente]]/deudas:opacity-50 ${
+                className={`min-w-0 flex-col gap-6 transition-opacity duration-150 ease-llegada group-has-[[data-pendiente]]/deudas:opacity-50 ${
                   idPedido !== undefined ? "flex" : "hidden md:flex"
                 }`}
               >

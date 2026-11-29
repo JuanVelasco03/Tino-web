@@ -77,7 +77,7 @@ function FilaHistorial({ fila }: { fila: Fila }) {
   return (
     <li>
       {fila.href ? (
-        <Link href={fila.href} scroll={false} className={`${clase} hover:bg-hundido`}>
+        <Link href={fila.href} scroll={false} className={`${clase} transition-colors duration-150 ease-llegada hover:bg-hundido`}>
           {contenido}
         </Link>
       ) : (
@@ -117,19 +117,19 @@ function Condiciones({ d }: { d: MetaDetalle }) {
   return (
     <dl aria-label="Condiciones">
       <div className={FILA}>
-        <dt className="text-etiqueta font-normal text-secundario">Cuenta asociada</dt>
-        <dd className="text-right text-cuerpo">{textoCuenta(d)}</dd>
+        <dt className="shrink-0 text-etiqueta font-normal text-secundario">Cuenta asociada</dt>
+        <dd className="min-w-0 text-right text-cuerpo break-words">{textoCuenta(d)}</dd>
       </div>
       <div className={FILA}>
-        <dt className="text-etiqueta font-normal text-secundario">Objetivo</dt>
+        <dt className="shrink-0 text-etiqueta font-normal text-secundario">Objetivo</dt>
         <dd className="font-mono text-cifra-s tabular-nums">{pesos(d.objetivo)}</dd>
       </div>
       <div className={FILA}>
-        <dt className="text-etiqueta font-normal text-secundario">Fecha meta</dt>
+        <dt className="shrink-0 text-etiqueta font-normal text-secundario">Fecha meta</dt>
         <dd className="text-right text-cuerpo">{textoFechaCondicion(d)}</dd>
       </div>
       <div className={FILA}>
-        <dt className="text-etiqueta font-normal text-secundario">Creada</dt>
+        <dt className="shrink-0 text-etiqueta font-normal text-secundario">Creada</dt>
         <dd className="text-right text-cuerpo">{formatearFecha(d.creadaEl)}</dd>
       </div>
     </dl>
@@ -150,7 +150,7 @@ export function DetalleMeta({ detalle: d, fechaHoy, volver, acciones }: Props) {
   const enlazar = d.modo === "apartado" && d.archivadaEn === null;
 
   return (
-    <article aria-label={d.nombre} className="@container flex flex-col gap-8">
+    <article aria-label={d.nombre} className="@container asentar flex flex-col gap-8">
       <div className="flex flex-col gap-4">
         <Link href={volver.href} className="-ml-1 inline-flex h-11 items-center gap-1 self-start text-cuerpo text-secundario md:hidden">
           <ChevronLeft size={20} strokeWidth={1.5} aria-hidden />
@@ -161,7 +161,7 @@ export function DetalleMeta({ detalle: d, fechaHoy, volver, acciones }: Props) {
             <IconoCuenta tipo={d.cuenta.tipo} tamano={16} />
             {textoCuenta(d)}
           </span>
-          <h2 className="text-titulo-2">{d.nombre}</h2>
+          <h2 className="text-titulo-2 break-words">{d.nombre}</h2>
         </header>
       </div>
 

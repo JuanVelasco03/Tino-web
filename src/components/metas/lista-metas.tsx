@@ -3,6 +3,7 @@ import { partesTotales, pesos, textoFechaLista, textoPorcentaje, textoRitmo } fr
 import type { Meta, TotalesMetas } from "@/domain/meta/tipos";
 import { IconoCuenta } from "../iconos";
 import { BarraAvance } from "./barra-avance";
+import { MarcaPendiente } from "../marca-pendiente";
 import { rutaMeta } from "./rutas";
 
 type PropsFila = {
@@ -29,7 +30,7 @@ export function FilaMeta({ m, fechaHoy, elegida, archivada = false }: PropsFila)
         href={rutaMeta(m.id, archivada)}
         scroll={false}
         aria-current={elegida ? "true" : undefined}
-        className={`flex flex-col gap-2 border-b border-linea px-2 py-3 hover:bg-hundido ${elegida ? "bg-hundido" : ""}`}
+        className={`flex flex-col gap-2 border-b border-linea px-2 py-3 transition-colors duration-150 ease-llegada hover:bg-hundido ${elegida ? "bg-hundido" : ""}`}
       >
         <span className="flex items-baseline justify-between gap-3">
           <span className={`truncate text-cuerpo font-semibold ${cumplida ? "text-secundario" : ""}`}>{m.nombre}</span>
@@ -63,6 +64,7 @@ export function FilaMeta({ m, fechaHoy, elegida, archivada = false }: PropsFila)
           <span className="shrink-0">{textoFechaLista(m, fechaHoy)}</span>
         </span>
         {ritmo && <span className="text-etiqueta font-normal md:hidden">{ritmo}</span>}
+        <MarcaPendiente />
       </Link>
     </li>
   );

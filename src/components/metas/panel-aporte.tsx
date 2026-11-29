@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { aDigitos, desdeMonto } from "@/domain/dinero/entrada";
 import { cuentasOrigen, validarAporte, type CampoAporte, type ValoresAporte } from "@/domain/meta/formulario";
 import { pesos } from "@/domain/meta/presentacion";
+import { enfocarPrimerError } from "@/lib/enfocar-error";
+import { llamarAccion } from "@/lib/sin-conexion";
 import type { AporteCambio, AporteCuerpo, FilaAporte, MetaDetalle } from "@/domain/meta/tipos";
 import type { Cuenta } from "@/services/cuentas";
 import { BloqueEliminar, PedirEliminar } from "../bloque-eliminar";
@@ -13,9 +15,11 @@ import { CampoMonto } from "../campo-monto";
 import { CampoSubrayado } from "../campo-subrayado";
 import { FichaCuenta } from "../captura/ficha-cuenta";
 import { ConfirmarDescarte } from "../captura/panel-captura";
+import { useFocoDeRegreso } from "@/lib/foco-de-regreso";
 import { MensajeError } from "../mensaje-error";
 import { OpcionUnica } from "../opcion-unica";
 import { PanelLateral, type ControlPanel } from "../panel-lateral";
+import { useFocoEnLugar } from "./foco-en-lugar";
 import { rutaMeta } from "./rutas";
 import { CampoFecha } from "../campo-fecha";
 
@@ -91,6 +95,8 @@ export function PanelAporte({ meta, fechaHoy, tipoInicial = "aporte", aporte, cu
   const [errorBorrado, setErrorBorrado] = useState<string | null>(null);
   const [accion, setAccion] = useState<"guardar" | "eliminar" | null>(null);
   const [pendiente, iniciar] = useTransition();
+  const devolverFoco = useFocoDeRegreso();
+  const lugarBorrado = useFocoEnLugar(confirmandoBorrado);
 
   const apartado = meta.modo === "apartado";
   const cumplida = meta.cumplidaEl !== null;
@@ -105,6 +111,7 @@ export function PanelAporte({ meta, fechaHoy, tipoInicial = "aporte", aporte, cu
 
   async function cerrar(destino = rutaMeta(meta.id)) {
     await panel.current?.cerrar();
+    devolverFoco();
     if (alCerrar) alCerrar(destino);
     else router.replace(destino, { scroll: false });
   }
@@ -126,8 +133,10 @@ export function PanelAporte({ meta, fechaHoy, tipoInicial = "aporte", aporte, cu
       void cerrar();
       return;
     }
-    if (resultado.campo) setErrores({ [resultado.campo]: resultado.mensaje });
-    else setErrorGeneral(resultado.mensaje);
+    if (resultado.campo) {
+      setErrores({ [resultado.campo]: resultado.mensaje });
+      enfocarPrimerError(ID_FORMULARIO);
+    } else setErrorGeneral(resultado.mensaje);
     if (REFRESCAN.has(resultado.codigo)) router.refresh();
   }
 
@@ -138,6 +147,7 @@ export function PanelAporte({ meta, fechaHoy, tipoInicial = "aporte", aporte, cu
     const validacion = validarAporte(valores);
     if ("errores" in validacion) {
       setErrores(validacion.errores);
+      enfocarPrimerError(ID_FORMULARIO);
       return;
     }
     setErrores({});
@@ -148,7 +158,7 @@ export function PanelAporte({ meta, fechaHoy, tipoInicial = "aporte", aporte, cu
     const cambio: AporteCambio = { monto: cuerpo.monto, fecha: cuerpo.fecha, motivo: cuerpo.motivo };
     if (cuerpo.cuentaOrigenId !== undefined) cambio.cuentaOrigenId = cuerpo.cuentaOrigenId;
     iniciar(async () => {
-      const resultado = aporte ? await acciones.editar(meta.id, aporte.id, cambio) : await acciones.registrar(meta.id, cuerpo);
+      const resultado = await llamarAccion(() => (aporte ? acciones.editar(meta.id, aporte.id, cambio) : acciones.registrar(meta.id, cuerpo)));
       setAccion(null);
       if (resultado.ok) await cerrar();
       else mostrarFallo(resultado);
@@ -160,7 +170,7 @@ export function PanelAporte({ meta, fechaHoy, tipoInicial = "aporte", aporte, cu
     setErrorBorrado(null);
     setAccion("eliminar");
     iniciar(async () => {
-      const resultado = await acciones.eliminar(meta.id, aporte.id);
+      const resultado = await llamarAccion(() => acciones.eliminar(meta.id, aporte.id));
       setAccion(null);
       if (resultado.ok || resultado.codigo === "APORTE_NO_ENCONTRADO") {
         if (!resultado.ok) router.refresh();
@@ -172,7 +182,8 @@ export function PanelAporte({ meta, fechaHoy, tipoInicial = "aporte", aporte, cu
     });
   }
 
-  const titulo = edicion ? (retiro ? "Editar retiro" : "Editar aporte") : `${retiro ? "Registrar retiro" : "Registrar aporte"} · ${meta.nombre}`;
+  // El nombre de la meta va en el cuerpo: en el rótulo del panel se cortaba.
+  const titulo = edicion ? (retiro ? "Editar retiro" : "Editar aporte") : retiro ? "Registrar retiro" : "Registrar aporte";
   const etiqueta =
     accion === "guardar" ? (edicion ? "Guardando…" : "Registrando…") : edicion ? "Guardar cambios" : retiro ? "Registrar retiro" : "Registrar aporte";
 
@@ -193,19 +204,21 @@ export function PanelAporte({ meta, fechaHoy, tipoInicial = "aporte", aporte, cu
       )}
       {errorGeneral && <MensajeError mensaje={errorGeneral} />}
       {aporte && !confirmandoDescarte && (
-        <div className="mt-2 border-t border-linea pt-4">
+        <div ref={lugarBorrado} className="mt-2 flex flex-col border-t border-linea pt-4">
           {confirmandoBorrado ? (
-            <BloqueEliminar
-              nombre={aporte.tipo}
-              detalle={detalleEliminar(aporte, cuenta)}
-              alConfirmar={eliminar}
-              alCancelar={() => {
-                setConfirmandoBorrado(false);
-                setErrorBorrado(null);
-              }}
-              pendiente={accion === "eliminar"}
-              error={errorBorrado}
-            />
+            <div className="asentar flex flex-col">
+              <BloqueEliminar
+                nombre={aporte.tipo}
+                detalle={detalleEliminar(aporte, cuenta)}
+                alConfirmar={eliminar}
+                alCancelar={() => {
+                  setConfirmandoBorrado(false);
+                  setErrorBorrado(null);
+                }}
+                pendiente={accion === "eliminar"}
+                error={errorBorrado}
+              />
+            </div>
           ) : (
             <PedirEliminar onClick={() => setConfirmandoBorrado(true)} disabled={pendiente}>
               {aporte.tipo === "retiro" ? "Eliminar retiro…" : "Eliminar aporte…"}
@@ -219,6 +232,9 @@ export function PanelAporte({ meta, fechaHoy, tipoInicial = "aporte", aporte, cu
   return (
     <PanelLateral ref={panel} titulo={titulo} alSolicitarCierre={solicitarCierre} pie={pie}>
       <form id={ID_FORMULARIO} onSubmit={guardar} noValidate className="flex flex-col gap-6">
+        <p className="text-etiqueta font-normal text-secundario">
+          Meta: <span className="font-medium break-words text-texto">{meta.nombre}</span>
+        </p>
         {apartado && !edicion && (
           <OpcionUnica
             nombre="aporte-tipo"
@@ -262,16 +278,19 @@ export function PanelAporte({ meta, fechaHoy, tipoInicial = "aporte", aporte, cu
           <div className="flex flex-col gap-2">
             <span className="text-etiqueta text-secundario">Desde</span>
             {cuentas === null ? (
-              <MensajeError mensaje="No pudimos cargar tus cuentas." />
+              <MensajeError mensaje="No pudimos cargar tus cuentas. Cierra el panel e intenta de nuevo." />
             ) : (
               <div role="group" aria-label="Desde" className="grid grid-cols-2 gap-2">
                 {apartado && (
-                  <FichaCuenta
-                    cuenta={{ nombre: `Ya está en ${cuenta}`, tipo: meta.cuenta.tipo, naturaleza: "activo", saldo: 0n }}
-                    elegida={valores.origenId === null}
-                    sinSaldo
-                    alPulsar={() => cambiar("origenId", null, "cuentaOrigenId")}
-                  />
+                  // A todo el ancho: es la opción por defecto y su nombre no se corta.
+                  <div className="col-span-2 flex flex-col">
+                    <FichaCuenta
+                      cuenta={{ nombre: `Ya está en ${cuenta}`, tipo: meta.cuenta.tipo, naturaleza: "activo", saldo: 0n }}
+                      elegida={valores.origenId === null}
+                      sinSaldo
+                      alPulsar={() => cambiar("origenId", null, "cuentaOrigenId")}
+                    />
+                  </div>
                 )}
                 {origenes.map((c) => (
                   <FichaCuenta key={c.id} cuenta={c} elegida={c.id === valores.origenId} alPulsar={() => cambiar("origenId", c.id, "cuentaOrigenId")} />
