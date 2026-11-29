@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-29T21:02:46Z",
+  "generatedAt": "2026-11-29T22:59:34Z",
   "title": "Design System: Tino",
   "extensions": {
     "colorMeta": {
@@ -505,7 +505,7 @@
       {
         "name": "asentar",
         "value": "animation: asentar 220ms var(--llegada) both",
-        "purpose": "Fundido sin desplazamiento cuando el contenido reemplaza a un esqueleto o a otro estado: resumen al cambiar de mes, libro de movimientos, la lista de un filtro al abrir, /deudas y /recurrentes al llegar, el aviso de la bandeja de recurrentes, el detalle de otra persona y el bloque de condonar. Utilidad asentar."
+        "purpose": "Fundido sin desplazamiento cuando el contenido reemplaza a un esqueleto o a otro estado: resumen al cambiar de mes, libro de movimientos, la lista de un filtro al abrir, /deudas, /recurrentes, /inversiones y /metas al llegar, la lista de /avisos y su antelación en ?antelacion=1, el ajuste en la fila de un aviso, el aviso de la bandeja de recurrentes, el detalle de otra persona y el bloque de condonar. Utilidad asentar."
       },
       {
         "name": "trazo",
@@ -515,7 +515,7 @@
       {
         "name": "presion",
         "value": "transform: scale(0.98)",
-        "purpose": "Botones del día uno ceden a 0,98 al pulsar (75 ms) y vuelven en 150 ms. Sin efecto con movimiento reducido."
+        "purpose": "Los botones C6, los chips, las fichas de cuenta, los desplegables de filtro, las teclas del teclado numérico y las acciones de la fila de aviso ceden a 0,98 al pulsar (75 ms) y vuelven en 150 ms; el color, el fondo y el borde cambian con transición. Con movimiento reducido no ceden, pero el color sigue cambiando. Utilidad presion."
       },
       {
         "name": "flechas-mes",
@@ -535,7 +535,12 @@
       {
         "name": "atenuar-pendiente",
         "value": "opacity: 0.5; transition: opacity 150ms var(--llegada)",
-        "purpose": "En su lugar, sin desplazarse: en /cuentas, el historial al cambiar de rango (data-rango-pendiente) y la respuesta de «¿Puedo comprar esto?» mientras consulta; en /deudas, el detalle viejo al elegir otra persona (data-prestamo-pendiente). Las marcas salen de useLinkStatus."
+        "purpose": "En su lugar, sin desplazarse: en /cuentas, el historial al cambiar de rango (data-rango-pendiente) y la respuesta de «¿Puedo comprar esto?» mientras consulta; en /deudas y /metas, el detalle viejo al elegir otra persona o meta (MarcaPendiente con data-pendiente). Las marcas salen de useLinkStatus."
+      },
+      {
+        "name": "transicion-control",
+        "value": "transition-colors 150ms var(--llegada)",
+        "purpose": "Cambios de color, fondo y borde al pasar el cursor en enlaces, botones y filas con fondo hundido (también la fila de aviso, su punto de no leído y su título al alternar leído). Deshabilitados, nada cambia."
       }
     ],
     "breakpoints": [
