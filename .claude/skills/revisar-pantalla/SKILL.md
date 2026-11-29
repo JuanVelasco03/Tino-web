@@ -90,7 +90,7 @@ verse, se dice en el informe; no se da por revisado.
 
 ## 2. Restricciones comunes (anexar a cada invocación)
 
-> DESIGN.md manda: solo tokens; los «Desvíos registrados» no se copian.
+> DESIGN.md (mapa) y `.impeccable/design-full.md` (completo) mandan: solo tokens; los «Desvíos registrados» no se copian.
 > Mantener paleta y radios. Modo Operate. Alcance = el inventario completo,
 > incluidas subrutas, superposiciones, controles y sus estados. Un componente
 > compartido no se cambia en silencio: se anota en el informe. Dinero en
@@ -121,12 +121,12 @@ seguir.
    - Cargas en el cliente (cambio de mes, modal que pide datos, envío de
      formulario) → esqueleto o estado en línea.
    - Patrón: `src/components/resumen/esqueleto-resumen.tsx` y el fundido
-     «Asentar» (220 ms) de `DESIGN.md`. Los genéricos se ajustan a la forma real.
-   - Si nace un esqueleto reutilizable → documentarlo en `DESIGN.md` y
+     «Asentar» (220 ms) de `.impeccable/design-full.md`. Los genéricos se ajustan a la forma real.
+   - Si nace un esqueleto reutilizable → documentarlo en `.impeccable/design-full.md` y
      mostrarlo en `/estilos`.
    - Verificar: captura del esqueleto vs pantalla cargada, sin salto de layout.
 5. **adapt** — Móvil primero; áreas táctiles ≥ 44 px; tablas de montos legibles
-   en 390 px; modales, menús y calendario según `DESIGN.md` en móvil.
+   en 390 px; modales, menús y calendario según `.impeccable/design-full.md` en móvil.
 6. **layout** — Espaciado, ritmo y jerarquía visual con los tokens de
    espaciado; alineación de columnas de montos.
 7. **typeset** — Haz más legibles los textos y reduce los estilos de título.
