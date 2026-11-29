@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { AntelacionAvisos } from "@/components/avisos/antelacion-avisos";
+import { EsqueletoAvisos } from "@/components/avisos/esqueleto-avisos";
 import { FilaAviso } from "@/components/avisos/fila-aviso";
 import { ListaAvisos } from "@/components/avisos/lista-avisos";
 import { Casilla } from "@/components/casilla";
@@ -141,6 +142,13 @@ export function MuestraAvisos({ sufijo }: { sufijo: string }) {
       <div>
         <Etiqueta>ListaAvisos · los avisos del diseño con la antelación al lado desde 1280 px (por debajo, «Configurar»)</Etiqueta>
         <ListaAvisos avisos={DISENO} noLeidos={2} fechaHoy={HOY} zona={ZONA} antelacion={antelacion("lista")} />
+      </div>
+
+      <div>
+        <Etiqueta>Esqueleto · cabecera, dos grupos con la forma de FilaAviso y la antelación desde 1280 px (bloques `linea`, sin cifras)</Etiqueta>
+        <div data-muestra="esqueleto-avisos">
+          <EsqueletoAvisos />
+        </div>
       </div>
 
       <div className="flex flex-col gap-6">

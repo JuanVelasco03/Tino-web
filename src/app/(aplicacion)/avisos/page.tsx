@@ -40,7 +40,7 @@ export default async function PaginaAvisos({ searchParams }: PageProps<"/avisos"
         }
       />
       {pideAntelacion && (
-        <div className="flex flex-col gap-4 xl:hidden">
+        <div className="asentar flex flex-col gap-4 xl:hidden">
           <EnlaceTexto href="/avisos" className="self-start">
             ‹ Avisos
           </EnlaceTexto>

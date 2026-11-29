@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { desdeMonto } from "@/domain/dinero/entrada";
 import { accionAviso, detalleAviso, momento, montoAviso, tituloAviso, type Aviso } from "@/domain/aviso/presentacion";
@@ -38,7 +38,7 @@ type Props = {
   alCerrarAjuste?: () => void;
 };
 
-const ACCION = "relative z-10 inline-flex h-11 items-center text-etiqueta font-semibold text-marca-texto disabled:cursor-not-allowed disabled:text-terciario";
+const ACCION = "presion relative z-10 inline-flex h-11 items-center text-etiqueta font-semibold text-marca-texto disabled:cursor-not-allowed disabled:text-terciario";
 
 /**
  * Una fila de la lista de avisos. Toda la fila es un `<button>` que alterna
@@ -68,16 +68,54 @@ export function FilaAviso({
   const accion = accionAviso(aviso);
   const cuando = momento(aviso, fechaHoy, zona);
   const leido = aviso.leido;
+  const tieneAccion = accion !== null;
+
+  const filaRef = useRef<HTMLButtonElement>(null);
+  const accionRef = useRef<HTMLElement | null>(null);
+  const accionEnfocada = useRef(false);
+  const ajustabaAntes = useRef(ajustando);
+  const habiaAccion = useRef(tieneAccion);
+
+  // Al cerrar el ajuste (Cancelar, Escape o confirmado) el formulario se va y
+  // el foco caería en `body`: vuelve a la acción o, si ya no hay, a la fila.
+  // Solo si nadie más lo tomó (abrir el ajuste de otra fila cierra este).
+  useEffect(() => {
+    if (ajustabaAntes.current && !ajustando && enfocar && document.activeElement === document.body) {
+      (accionRef.current?.isConnected ? accionRef.current : filaRef.current)?.focus();
+    }
+    ajustabaAntes.current = ajustando;
+  }, [ajustando, enfocar]);
+
+  // «Confirmar» desaparece al resolverse el aviso: si tenía el foco, pasa a la fila.
+  useEffect(() => {
+    if (habiaAccion.current && !tieneAccion && accionEnfocada.current) {
+      accionEnfocada.current = false;
+      filaRef.current?.focus();
+    }
+    habiaAccion.current = tieneAccion;
+  }, [tieneAccion]);
+
+  const enfoqueAccion = {
+    ref: (el: HTMLElement | null) => {
+      accionRef.current = el;
+    },
+    onFocus: () => {
+      accionEnfocada.current = true;
+    },
+    onBlur: () => {
+      accionEnfocada.current = false;
+    },
+  };
 
   const contenidoTitulo = (
-    <span className={`text-cuerpo ${leido ? "font-normal text-secundario" : "font-semibold text-texto"}`}>{titulo}</span>
+    <span className={`text-cuerpo break-words transition-colors duration-150 ease-llegada ${leido ? "font-normal text-secundario" : "font-semibold text-texto"}`}>{titulo}</span>
   );
 
   return (
-    <li className="relative grid grid-cols-[10px_minmax(0,1fr)_auto] gap-x-3 border-b border-linea py-3 has-[[data-fila]:hover]:bg-hundido has-[[data-fila]:focus-visible]:outline-2 has-[[data-fila]:focus-visible]:outline-offset-2 has-[[data-fila]:focus-visible]:outline-marca md:grid-cols-[12px_20px_minmax(0,1fr)_auto_auto]">
+    <li className="relative grid grid-cols-[10px_minmax(0,1fr)_auto] gap-x-3 border-b border-linea py-3 transition-colors duration-150 ease-llegada has-[[data-fila]:hover]:bg-hundido has-[[data-fila]:focus-visible]:outline-2 has-[[data-fila]:focus-visible]:outline-offset-2 has-[[data-fila]:focus-visible]:outline-marca md:grid-cols-[12px_20px_minmax(0,1fr)_auto_auto]">
       {/* Punto de no leído: conserva su espacio leído. */}
       <span className="col-start-1 row-start-1 flex h-[22px] items-center">
-        <span aria-hidden className={`size-2 rounded-campo ${leido ? "bg-transparent" : "bg-marca"}`} />
+        <span aria-hidden className={`size-2 rounded-campo transition-colors duration-150 ease-llegada ${leido ? "bg-transparent" : "bg-marca"}`} />
         <span className="sr-only">{leido ? "Leído" : "No leído"}</span>
       </span>
 
@@ -88,10 +126,12 @@ export function FilaAviso({
       <span className="col-start-2 row-start-1 min-w-0 md:col-start-3">
         {alAlternar ? (
           <button
+            ref={filaRef}
             type="button"
             data-fila
             onClick={alAlternar}
             aria-label={`${titulo}. ${leido ? "Marcar como no leído" : "Marcar como leído"}`}
+            title={leido ? "Marcar como no leído" : "Marcar como leído"}
             className="text-left outline-none! after:absolute after:inset-0 after:content-['']"
           >
             {contenidoTitulo}
@@ -121,11 +161,12 @@ export function FilaAviso({
       {accion && !ajustando && (
         <span className="col-start-2 row-start-3 justify-self-start md:col-start-5 md:row-start-2 md:justify-self-end">
           {accion.clase === "enlace" ? (
-            <Link href={accion.href} className={ACCION}>
+            <Link href={accion.href} className={ACCION} {...enfoqueAccion}>
               {accion.rotulo}
             </Link>
           ) : (
             <button
+              {...enfoqueAccion}
               type="button"
               disabled={ocupado || !alConfirmar}
               onClick={() => (accion.clase === "confirmar" ? alConfirmar?.() : alAbrirAjuste?.())}
@@ -209,7 +250,7 @@ function AjusteAviso({ clave, concepto, inicial, confirmando, ocupado, enfocar, 
       onSubmit={enviar}
       onKeyDown={alTeclear}
       aria-label={`Ajustar ${concepto}`}
-      className="relative z-10 col-start-1 col-end-[-1] row-start-3 flex flex-col gap-3 pt-3 md:col-start-3 md:flex-row md:items-end"
+      className="asentar relative z-10 col-start-1 col-end-[-1] row-start-3 flex flex-col gap-3 pt-3 md:col-start-3 md:flex-row md:items-end"
     >
       <div className="min-w-0 md:flex-1">
         <CampoMonto

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { SlidersHorizontal } from "lucide-react";
 import { agrupar, alternar, contarNoLeidos, marcarTodos, textoNoLeidos, type Aviso } from "@/domain/aviso/presentacion";
+import { llamarAccion } from "@/lib/sin-conexion";
 import { Boton } from "../boton";
 import { EstadoVacio } from "../estado-vacio";
 import { MensajeError } from "../mensaje-error";
@@ -86,7 +87,7 @@ export function ListaAvisos({ avisos, noLeidos, fechaHoy, zona, antelacion, acci
     ponerError(aviso.clave, null);
     iniciarMarca(async () => {
       aplicar({ tipo: "alternar", clave: aviso.clave });
-      const resultado = await acciones.marcar(aviso.clave, leido);
+      const resultado = await llamarAccion(() => acciones.marcar(aviso.clave, leido));
       if (!resultado.ok) falla(aviso.clave, resultado);
     });
   }
@@ -96,7 +97,7 @@ export function ListaAvisos({ avisos, noLeidos, fechaHoy, zona, antelacion, acci
     setErrorTodos(null);
     iniciarMarca(async () => {
       aplicar({ tipo: "todos" });
-      const resultado = await acciones.leerTodos();
+      const resultado = await llamarAccion(() => acciones.leerTodos());
       if (!resultado.ok) setErrorTodos(resultado.mensaje);
     });
   }
@@ -106,7 +107,7 @@ export function ListaAvisos({ avisos, noLeidos, fechaHoy, zona, antelacion, acci
     ponerError(aviso.clave, null);
     setConfirmando(aviso.clave);
     iniciarConfirmacion(async () => {
-      const resultado = await acciones.confirmar(aviso.recurrente.id, aviso.vencimiento, monto);
+      const resultado = await llamarAccion(() => acciones.confirmar(aviso.recurrente.id, aviso.vencimiento, monto));
       setConfirmando(null);
       if (!resultado.ok) {
         falla(aviso.clave, resultado);
@@ -120,7 +121,7 @@ export function ListaAvisos({ avisos, noLeidos, fechaHoy, zona, antelacion, acci
   const deshabilitado = sinLeer === 0 || !acciones;
 
   return (
-    <div className={`flex-col gap-8 ${className || "flex"}`}>
+    <div className={`asentar flex-col gap-8 ${className || "flex"}`}>
       <header className="flex flex-col gap-1">
         <div className="flex items-start justify-between gap-6">
           <div className="flex flex-col gap-1">
@@ -130,8 +131,8 @@ export function ListaAvisos({ avisos, noLeidos, fechaHoy, zona, antelacion, acci
           <div className="flex items-center gap-3">
             <Link
               href={RUTA_ANTELACION}
-              aria-label="Configurar"
-              title="Configurar"
+              aria-label="Configurar avisos"
+              title="Configurar avisos"
               className="inline-flex size-11 items-center justify-center rounded-campo text-secundario hover:text-texto xl:hidden"
             >
               <SlidersHorizontal size={20} strokeWidth={1.5} aria-hidden />
@@ -163,7 +164,7 @@ export function ListaAvisos({ avisos, noLeidos, fechaHoy, zona, antelacion, acci
             <EstadoVacio
               rotulo="Avisos"
               titulo="Sin avisos."
-              detalle="Aquí llegan los recurrentes por vencer, los cobros y lo que debes, según la antelación de cada tipo."
+              detalle="Aquí llegan los recurrentes por vencer, los cobros, lo que debes y los precios sin actualizar, según la antelación de cada tipo."
             />
           ) : (
             <div className="flex flex-col gap-8">

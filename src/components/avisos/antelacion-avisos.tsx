@@ -3,6 +3,7 @@
 import { useOptimistic, useState, useTransition } from "react";
 import { aplicarCambio, rotuloOpcion, TIPOS } from "@/domain/aviso/antelacion";
 import type { AvisoConfig, ConfigCuerpo, TipoAviso } from "@/domain/aviso/presentacion";
+import { llamarAccion } from "@/lib/sin-conexion";
 import { Casilla } from "../casilla";
 import { ChipCategoria } from "../chip-categoria";
 import { MensajeError } from "../mensaje-error";
@@ -42,13 +43,17 @@ export function AntelacionAvisos({ config, horaAvisos, nombreZona, variante, con
   );
   const [errores, setErrores] = useState<Partial<Record<TipoAviso, string>>>({});
   const [, iniciar] = useTransition();
+  /** Tipos con un cambio en camino: el bloque se marca `aria-busy` y el cursor dice que se está guardando. */
+  const [pendientes, setPendientes] = useState<Partial<Record<TipoAviso, number>>>({});
 
   function cambiar(tipo: TipoAviso, cambio: ConfigCuerpo) {
     if (!configurar) return;
     setErrores((actual) => ({ ...actual, [tipo]: undefined }));
+    setPendientes((actual) => ({ ...actual, [tipo]: (actual[tipo] ?? 0) + 1 }));
     iniciar(async () => {
       aplicar({ tipo, cambio });
-      const resultado = await configurar(tipo, cambio);
+      const resultado = await llamarAccion(() => configurar(tipo, cambio));
+      setPendientes((actual) => ({ ...actual, [tipo]: Math.max(0, (actual[tipo] ?? 1) - 1) }));
       if (!resultado.ok) setErrores((actual) => ({ ...actual, [tipo]: resultado.mensaje }));
     });
   }
@@ -80,9 +85,13 @@ export function AntelacionAvisos({ config, horaAvisos, nombreZona, variante, con
       <ul>
         {optimista.map((c) => {
           const info = TIPOS[c.tipo];
-          const tono = c.activo ? "text-secundario" : "text-terciario";
+          const guardando = (pendientes[c.tipo] ?? 0) > 0;
           return (
-            <li key={c.tipo} className="flex flex-col gap-2 border-b border-linea py-4">
+            <li
+              key={c.tipo}
+              aria-busy={guardando || undefined}
+              className={`flex flex-col gap-2 border-b border-linea py-4 ${guardando ? "cursor-progress" : ""}`}
+            >
               <Casilla
                 nombre={`antelacion-${sufijo}-${c.tipo}`}
                 rotulo={info.rotulo}
@@ -94,10 +103,10 @@ export function AntelacionAvisos({ config, horaAvisos, nombreZona, variante, con
                 role="group"
                 aria-label={`${info.rotulo}: ${info.prefijo.toLowerCase()}`}
                 className={`flex pl-[30px] ${pagina ? "flex-col items-start gap-2" : "flex-wrap items-center gap-x-3 gap-y-2"} ${
-                  c.activo ? "" : "text-terciario"
+                  c.activo ? "" : "text-secundario"
                 }`}
               >
-                <span className={`text-etiqueta font-normal ${tono}`}>{info.prefijo}</span>
+                <span className="text-etiqueta font-normal text-secundario">{info.prefijo}</span>
                 <span className="flex flex-wrap gap-2">
                   {c.opciones.map((dias) => (
                     <ChipCategoria
