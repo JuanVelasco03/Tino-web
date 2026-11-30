@@ -93,6 +93,20 @@ export async function confirmarEnlace(tokenHash: string, tipo: TipoEnlace): Prom
   return error === null;
 }
 
+/**
+ * `true` si el `code` del enlace se canjeó y la sesión quedó iniciada.
+ *
+ * Con la plantilla de correo por defecto, Supabase confirma el correo en su
+ * `/verify` y redirige con `code`: el correo ya quedó confirmado aunque el
+ * canje falle (p. ej. el enlace se abrió en otro navegador sin el verificador).
+ */
+export async function confirmarConCodigo(codigo: string): Promise<boolean> {
+  if (await repositorio.haySesion()) return true;
+
+  const { error } = await repositorio.canjearCodigo(codigo);
+  return error === null;
+}
+
 export async function salir(): Promise<void> {
   await repositorio.cerrarSesion();
 }

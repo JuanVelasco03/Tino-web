@@ -43,6 +43,17 @@ export async function verificarEnlace(
   return aResultado(error);
 }
 
+/**
+ * Canjea el `code` (flujo PKCE) con el que Supabase redirige tras verificar el
+ * enlace en su propio `/verify`. Necesita el verificador que `signUp` dejó en
+ * las cookies de este navegador.
+ */
+export async function canjearCodigo(codigo: string): Promise<ResultadoAuth> {
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.auth.exchangeCodeForSession(codigo);
+  return aResultado(error);
+}
+
 /** `true` si la petición porta una sesión válida (cookies de Supabase). */
 export async function haySesion(): Promise<boolean> {
   const supabase = await crearClienteServidor();
