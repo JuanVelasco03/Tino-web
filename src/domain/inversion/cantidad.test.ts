@@ -6,6 +6,7 @@ import {
   formatearCantidad,
   formatearCantidadCorta,
   precioPorUnidad,
+  puntoComoDecimal,
   valorPosicion,
 } from "./cantidad";
 
@@ -53,6 +54,32 @@ describe("aCantidad", () => {
     expect(aCantidad("")).toBeNull();
     expect(aCantidad("-1")).toBeNull();
     expect(aCantidad("abc")).toBeNull();
+  });
+
+  it("punto como decimal → null, no miles", () => {
+    expect(aCantidad("1.19632")).toBeNull();
+    expect(aCantidad("26.08059")).toBeNull();
+    expect(aCantidad("0.5")).toBeNull();
+    expect(aCantidad("1.25,5")).toBeNull();
+  });
+
+  it("puntos de miles bien puestos siguen valiendo", () => {
+    expect(aCantidad("1.250")).toBe("1250");
+    expect(aCantidad("12.345.678,5")).toBe("12345678.5");
+  });
+});
+
+describe("puntoComoDecimal", () => {
+  it.each<[string, boolean]>([
+    ["1.19632", true],
+    ["0.5", true],
+    ["1.25,5", true],
+    ["1.250,5", false],
+    ["1.250", false],
+    ["6,25", false],
+    ["100", false],
+  ])("%j → %j", (texto, esperado) => {
+    expect(puntoComoDecimal(texto)).toBe(esperado);
   });
 });
 

@@ -4,7 +4,7 @@
  * `number` para montos ni cantidades (REGLAS §6).
  */
 import { aMenores, desdeMenores } from "../dinero/entrada";
-import { aCantidad, formatearCantidadCorta } from "./cantidad";
+import { aCantidad, formatearCantidadCorta, puntoComoDecimal } from "./cantidad";
 import type {
   ClaseOperacion,
   InversionCuerpo,
@@ -32,6 +32,12 @@ export const MAX_SIMBOLO = 12;
 const SIMBOLO = /^[A-Z0-9.-]{1,12}$/;
 
 export const MENSAJE_CANTIDAD = "Escribe una cantidad mayor que cero, con hasta 8 decimales.";
+export const MENSAJE_PUNTO_DECIMAL = "Usa coma para los decimales: 1,5 y no 1.5.";
+
+/** Mensaje de una cantidad inválida: el del punto como decimal si es el caso; si no, el general. */
+export function mensajeCantidad(texto: string): string {
+  return puntoComoDecimal(texto) ? MENSAJE_PUNTO_DECIMAL : MENSAJE_CANTIDAD;
+}
 
 /** «Escribe un valor en dólares, con hasta dos decimales.» o «… en pesos, sin decimales.». */
 export function mensajeMonto(moneda: Moneda): string {

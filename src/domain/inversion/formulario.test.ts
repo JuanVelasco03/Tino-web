@@ -5,6 +5,9 @@ import {
   cuerpoInversion,
   cuerpoOperacion,
   cuerpoPrecio,
+  MENSAJE_CANTIDAD,
+  MENSAJE_PUNTO_DECIMAL,
+  mensajeCantidad,
   normalizarSimbolo,
   simboloValido,
   VALORES_OPERACION,
@@ -151,5 +154,16 @@ describe("cuerpoPrecio", () => {
     expect(cuerpoPrecio("", "USD")).toBeNull();
     expect(cuerpoPrecio("0", "USD")).toBeNull();
     expect(cuerpoPrecio("411,061", "USD")).toBeNull();
+  });
+});
+
+describe("mensajeCantidad", () => {
+  it("punto como decimal → pide la coma", () => {
+    expect(mensajeCantidad("1.19632")).toBe(MENSAJE_PUNTO_DECIMAL);
+  });
+
+  it("otro error → mensaje general", () => {
+    expect(mensajeCantidad("0")).toBe(MENSAJE_CANTIDAD);
+    expect(mensajeCantidad("abc")).toBe(MENSAJE_CANTIDAD);
   });
 });

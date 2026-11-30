@@ -10,7 +10,7 @@ import {
   cuerpoOperacion,
   MAX_NOMBRE_ACTIVO,
   MAX_SIMBOLO,
-  MENSAJE_CANTIDAD,
+  mensajeCantidad,
   mensajeMonto,
   normalizarSimbolo,
   simboloValido,
@@ -97,7 +97,7 @@ function textoPorUnidad(cantidad: string, total: string, moneda: Moneda): string
 /** Errores locales antes de enviar: cantidad y total. */
 function validar(cantidad: string, total: string, moneda: Moneda): Errores {
   const errores: Errores = {};
-  if (aCantidad(cantidad) === null) errores.cantidad = MENSAJE_CANTIDAD;
+  if (aCantidad(cantidad) === null) errores.cantidad = mensajeCantidad(cantidad);
   const t = aMenores(total, moneda);
   if (t === null || t === "0") errores.total = mensajeMonto(moneda);
   return errores;
