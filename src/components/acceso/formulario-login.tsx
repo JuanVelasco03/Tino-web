@@ -11,17 +11,19 @@ import type { AccionAcceso } from "./tipos";
 
 type Props = {
   accion: AccionAcceso;
+  /** Server action que manda a Google. */
+  accionGoogle: () => Promise<void>;
   /** Mensaje a mostrar al cargar (p. ej. enlace de confirmación inválido). */
   mensajeInicial?: string;
 };
 
-export function FormularioLogin({ accion, mensajeInicial }: Props) {
+export function FormularioLogin({ accion, accionGoogle, mensajeInicial }: Props) {
   const [estado, enviar, pendiente] = useActionState(accion, { tipo: "inicial" });
   const mensaje = estado.tipo === "error" ? estado.mensaje : mensajeInicial;
 
   return (
     <>
-      <BotonGoogle />
+      <BotonGoogle accion={accionGoogle} />
       <SeparadorCorreo />
       <form action={enviar} className="flex flex-col gap-4">
         <CampoSubrayado

@@ -9,7 +9,13 @@ import { MensajeError } from "../mensaje-error";
 import { SeparadorCorreo } from "./separador-correo";
 import type { AccionAcceso } from "./tipos";
 
-export function FormularioRegistro({ accion }: { accion: AccionAcceso }) {
+export function FormularioRegistro({
+  accion,
+  accionGoogle,
+}: {
+  accion: AccionAcceso;
+  accionGoogle: () => Promise<void>;
+}) {
   const [estado, enviar, pendiente] = useActionState(accion, { tipo: "inicial" });
 
   if (estado.tipo === "revisa_correo") {
@@ -29,7 +35,7 @@ export function FormularioRegistro({ accion }: { accion: AccionAcceso }) {
 
   return (
     <>
-      <BotonGoogle />
+      <BotonGoogle accion={accionGoogle} />
       <SeparadorCorreo />
       <form action={enviar} className="flex flex-col gap-4">
         <CampoSubrayado

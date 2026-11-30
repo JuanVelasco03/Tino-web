@@ -1,12 +1,15 @@
+"use client";
+
+import { useFormStatus } from "react-dom";
 import { Boton } from "@/components/boton";
 
-/** Visible pero deshabilitado: el acceso con Google llega en otro spec. */
-export function BotonGoogle() {
+function Contenido() {
+  const { pending } = useFormStatus();
   return (
     <Boton
+      type="submit"
       variante="secundario"
-      disabled
-      title="Próximamente"
+      disabled={pending}
       className="h-[52px]! w-full justify-center gap-3 font-semibold"
     >
       <span
@@ -15,7 +18,16 @@ export function BotonGoogle() {
       >
         G
       </span>
-      Continuar con Google
+      {pending ? "Abriendo Google…" : "Continuar con Google"}
     </Boton>
+  );
+}
+
+/** Inicia el flujo OAuth en el servidor (el verificador PKCE queda en cookies). */
+export function BotonGoogle({ accion }: { accion: () => Promise<void> }) {
+  return (
+    <form action={accion}>
+      <Contenido />
+    </form>
   );
 }

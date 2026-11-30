@@ -54,6 +54,23 @@ export async function canjearCodigo(codigo: string): Promise<ResultadoAuth> {
   return aResultado(error);
 }
 
+/**
+ * Pide a Supabase la URL de consentimiento de Google (flujo PKCE). El
+ * verificador queda en las cookies de este navegador vía `crearClienteServidor`;
+ * `urlRetorno` lo canjea con `canjearCodigo`.
+ */
+export async function urlAccesoGoogle(
+  urlRetorno: string,
+): Promise<{ url: string; error: null } | { url: null; error: { codigo: string } }> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: urlRetorno },
+  });
+  if (error || !data.url) return { url: null, error: { codigo: error?.code ?? "desconocido" } };
+  return { url: data.url, error: null };
+}
+
 /** `true` si la petición porta una sesión válida (cookies de Supabase). */
 export async function haySesion(): Promise<boolean> {
   const supabase = await crearClienteServidor();

@@ -17,16 +17,25 @@ export async function entrar(_estado: EstadoAcceso, datos: FormData): Promise<Es
   redirect("/");
 }
 
-export async function registrar(_estado: EstadoAcceso, datos: FormData): Promise<EstadoAcceso> {
+async function origen(): Promise<string> {
   const cabeceras = await headers();
-  const origen = cabeceras.get("origin") ?? `http://${cabeceras.get("host")}`;
+  return cabeceras.get("origin") ?? `http://${cabeceras.get("host")}`;
+}
+
+export async function registrar(_estado: EstadoAcceso, datos: FormData): Promise<EstadoAcceso> {
 
   return autenticacion.registrar(
     texto(datos, "correo"),
     texto(datos, "contrasena"),
     texto(datos, "confirmacion"),
-    `${origen}/auth/confirmar`,
+    `${await origen()}/auth/confirmar`,
   );
+}
+
+/** Manda a la pantalla de consentimiento de Google; regresa por `/auth/google`. */
+export async function entrarConGoogle(): Promise<void> {
+  const url = await autenticacion.iniciarConGoogle(`${await origen()}/auth/google`);
+  redirect(url ?? "/login?error=google");
 }
 
 export async function salir(): Promise<void> {

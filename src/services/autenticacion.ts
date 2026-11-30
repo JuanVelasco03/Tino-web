@@ -19,6 +19,7 @@ export const MENSAJES = {
   contrasenasDistintas: "Las contraseñas no coinciden.",
   generico: MENSAJE_SIN_API,
   enlaceInvalido: "El enlace de confirmación no es válido o venció.",
+  google: "No pudimos entrar con Google. Inténtalo de nuevo.",
 } as const;
 
 export type ResultadoError = { tipo: "error"; mensaje: string; correo: string };
@@ -103,6 +104,18 @@ export async function confirmarEnlace(tokenHash: string, tipo: TipoEnlace): Prom
 export async function confirmarConCodigo(codigo: string): Promise<boolean> {
   if (await repositorio.haySesion()) return true;
 
+  const { error } = await repositorio.canjearCodigo(codigo);
+  return error === null;
+}
+
+/** URL de Google a la que mandar al navegador, o `null` si Supabase no la dio. */
+export async function iniciarConGoogle(urlRetorno: string): Promise<string | null> {
+  const { url } = await repositorio.urlAccesoGoogle(urlRetorno);
+  return url;
+}
+
+/** `true` si el `code` con el que Google (vía Supabase) regresó se canjeó por una sesión. */
+export async function completarConGoogle(codigo: string): Promise<boolean> {
   const { error } = await repositorio.canjearCodigo(codigo);
   return error === null;
 }
