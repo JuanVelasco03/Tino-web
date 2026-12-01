@@ -7,7 +7,9 @@ import { desdeMenores, formatearEntrada } from "@/domain/dinero/entrada";
 import { formatearFechaSinAnio } from "@/domain/fecha/formato";
 import { cuerpoPrecio } from "@/domain/inversion/formulario";
 import { enMoneda, equivalente, vistaPreviaPrecio } from "@/domain/inversion/presentacion";
-import type { Cotizacion, InversionDetalle, Posicion, PrecioCuerpo } from "@/domain/inversion/tipos";
+import type { Cotizacion, InversionDetalle, PrecioCuerpo } from "@/domain/inversion/tipos";
+import type { PosicionVista as Posicion } from "@/domain/privacidad/redactar";
+import { CifraOculta } from "../privacidad/cifra-oculta";
 import { Boton } from "../boton";
 import { MensajeError } from "../mensaje-error";
 import { PanelLateral, type ControlPanel } from "../panel-lateral";
@@ -84,7 +86,8 @@ export function BloquePrecio({ detalle, posicion: p, acciones, formato, alCerrar
   const [pendiente, iniciar] = useTransition();
 
   const cuerpo = cuerpoPrecio(texto, moneda);
-  const vista = cuerpo ? vistaPreviaPrecio(p.cantidad, BigInt(cuerpo.precio), detalle.trm, moneda) : null;
+  // Con la cantidad oculta (SPEC 14) no hay vista previa: el valor de la posición queda en «••••».
+  const vista = cuerpo && p.cantidad !== null ? vistaPreviaPrecio(p.cantidad, BigInt(cuerpo.precio), detalle.trm, moneda) : null;
 
   async function cerrar() {
     if (!enLinea) await panel.current?.cerrar();
@@ -161,7 +164,12 @@ export function BloquePrecio({ detalle, posicion: p, acciones, formato, alCerrar
         {moneda === "COP" && <span className="text-etiqueta text-secundario">COP</span>}
       </div>
       <p id={`precio-${p.activoId}-vista`} className="min-h-5 text-etiqueta font-normal text-secundario">
-        {!vista && "Escribe un precio mayor que cero."}
+        {!cuerpo && "Escribe un precio mayor que cero."}
+        {cuerpo && p.cantidad === null && (
+          <>
+            Valor de la posición: <CifraOculta />
+          </>
+        )}
         {vista && (
           <>
             Valor de la posición: <span className="font-mono tabular-nums">{enMoneda(vista.valor, moneda)}</span>

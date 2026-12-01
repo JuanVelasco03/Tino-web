@@ -24,3 +24,17 @@ export function urlApi(): string {
   }
   return valor.replace(/\/+$/, "");
 }
+
+/**
+ * Clave del permiso de revelado de cifras (SPEC 14): 32 bytes en base64, solo
+ * servidor. Se lee al firmar o verificar, nunca al importar: sin ella todo
+ * queda oculto y revelar falla con el error de variable requerida.
+ */
+export function claveRevelado(): Buffer {
+  const valor = requerida("CLAVE_REVELADO");
+  const clave = Buffer.from(valor, "base64");
+  if (clave.length < 32) {
+    throw new Error("La variable de entorno CLAVE_REVELADO debe tener 32 bytes en base64.");
+  }
+  return clave;
+}

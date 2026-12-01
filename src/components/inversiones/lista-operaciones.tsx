@@ -4,11 +4,14 @@ import { formatearDinero } from "@/domain/dinero/formato";
 import { formatearFechaSinAnio } from "@/domain/fecha/formato";
 import { formatearCantidad, formatearCantidadCorta } from "@/domain/inversion/cantidad";
 import { cifraColumna, enMoneda } from "@/domain/inversion/presentacion";
-import type { ClaseOperacion, Moneda, Operacion } from "@/domain/inversion/tipos";
+import type { ClaseOperacion, Moneda, Operacion as OperacionCompleta } from "@/domain/inversion/tipos";
+import type { OperacionesVista, OperacionVista as Operacion } from "@/domain/privacidad/redactar";
+import { CifraOculta } from "../privacidad/cifra-oculta";
 import { colorSigno } from "./cifras-inversion";
 
 type Props = {
-  operaciones: readonly Operacion[];
+  /** Con las cifras ocultas (SPEC 14), monto, cantidad, precio por unidad y ganancia en `null`. */
+  operaciones: OperacionesVista;
   moneda: Moneda;
   /** Enlace a la edición (`&operacion=<id>`); sin él (archivada), las filas no son enlaces. */
   enlace?: (operacion: Operacion) => string;
@@ -18,16 +21,24 @@ export const ROTULO_CLASE: Record<ClaseOperacion, string> = { compra: "Compra", 
 
 const COLUMNAS = "grid-cols-[64px_minmax(0,1fr)_120px_150px_150px]";
 
-/** Monto sobre el efectivo: compra `−`, venta `+`, en tinta; «Ya lo tenía» sin signo, en secundario. */
+/** Monto sobre el efectivo: compra `−`, venta `+`, en tinta; «Ya lo tenía» sin signo, en secundario. Oculto: «••••». */
 function Monto({ o, moneda }: { o: Operacion; moneda: Moneda }) {
+  if (o.monto === null) return <CifraOculta />;
   if (o.clase === "inicial") return <span className="text-secundario">{cifraColumna(o.monto, moneda)}</span>;
   return <>{cifraColumna(o.clase === "compra" ? -o.monto : o.monto, moneda, true)}</>;
 }
 
-/** Ganancia realizada con color, o «—» en terciario. */
-function Ganancia({ o, moneda }: { o: Operacion; moneda: Moneda }) {
+/** Ganancia realizada con color, o «—» en terciario. Oculta, «••••» en las ventas. */
+function Ganancia({ o, moneda, oculto }: { o: Operacion; moneda: Moneda; oculto: boolean }) {
+  if (oculto && o.clase === "venta") return <CifraOculta />;
   if (o.gananciaRealizada === null) return <span className="text-terciario">—</span>;
   return <span className={colorSigno(o.gananciaRealizada)}>{cifraColumna(o.gananciaRealizada, moneda, true)}</span>;
+}
+
+/** «562,40» del precio por unidad, o «••••». */
+function PrecioUnidad({ o, moneda }: { o: Operacion; moneda: Moneda }) {
+  if (o.precioUnitario === null) return <CifraOculta />;
+  return <>{formatearDinero({ monto: o.precioUnitario, moneda }, { omitirCOP: true })}</>;
 }
 
 /** `rol="row"` en la tabla de escritorio: sin él, las celdas quedan huérfanas para el lector de pantalla. */
@@ -48,7 +59,8 @@ function Fila({ href, className, children, rol }: { href?: string; className: st
  * Desde `lg`, tabla de cinco columnas; por debajo, filas de dos. Cada fila
  * abre su edición. La ganancia realizada llega de la API.
  */
-export function ListaOperaciones({ operaciones, moneda, enlace }: Props) {
+export function ListaOperaciones({ operaciones: vista, moneda, enlace }: Props) {
+  const { operaciones, oculto } = vista;
   return (
     <section aria-labelledby="titulo-operaciones" className="flex flex-col">
       <h2 id="titulo-operaciones" className="border-b border-raya pb-2 text-rotulo uppercase">
@@ -75,16 +87,20 @@ export function ListaOperaciones({ operaciones, moneda, enlace }: Props) {
                     {ROTULO_CLASE[o.clase]} · {o.activo.simbolo}
                   </span>
                   <span className="text-etiqueta font-normal text-secundario">
-                    <span className="font-mono tabular-nums">{formatearDinero({ monto: o.precioUnitario, moneda }, { omitirCOP: true })}</span> por
-                    unidad
+                    <span className="font-mono tabular-nums">
+                      <PrecioUnidad o={o} moneda={moneda} />
+                    </span>{" "}
+                    por unidad
                   </span>
                 </span>
-                <span role="cell" className="text-right font-mono text-cifra-s tabular-nums">{formatearCantidad(o.cantidad)}</span>
+                <span role="cell" className="text-right font-mono text-cifra-s tabular-nums">
+                  {o.cantidad === null ? <CifraOculta /> : formatearCantidad(o.cantidad)}
+                </span>
                 <span role="cell" className="text-right font-mono text-cifra-s tabular-nums">
                   <Monto o={o} moneda={moneda} />
                 </span>
                 <span role="cell" className="text-right font-mono text-cifra-s tabular-nums">
-                  <Ganancia o={o} moneda={moneda} />
+                  <Ganancia o={o} moneda={moneda} oculto={oculto} />
                 </span>
               </Fila>
             ))}
@@ -102,7 +118,13 @@ export function ListaOperaciones({ operaciones, moneda, enlace }: Props) {
                     <span className="font-mono text-cifra-xs tabular-nums text-secundario">
                       <span className="whitespace-nowrap">{formatearFechaSinAnio(o.fecha)}</span> ·{" "}
                       <span className="whitespace-nowrap">
-                        {formatearCantidadCorta(o.cantidad)} × {cifraColumna(o.precioUnitario, moneda)}
+                        {o.cantidad === null || o.precioUnitario === null ? (
+                          <CifraOculta />
+                        ) : (
+                          <>
+                            {formatearCantidadCorta(o.cantidad)} × {cifraColumna(o.precioUnitario, moneda)}
+                          </>
+                        )}
                       </span>
                     </span>
                   </span>
@@ -110,9 +132,9 @@ export function ListaOperaciones({ operaciones, moneda, enlace }: Props) {
                     <span className="text-cifra-s">
                       <Monto o={o} moneda={moneda} />
                     </span>
-                    {o.gananciaRealizada !== null && (
+                    {(o.gananciaRealizada !== null || (oculto && o.clase === "venta")) && (
                       <span className="text-cifra-xs">
-                        <Ganancia o={o} moneda={moneda} />
+                        <Ganancia o={o} moneda={moneda} oculto={oculto} />
                       </span>
                     )}
                   </span>
@@ -127,6 +149,6 @@ export function ListaOperaciones({ operaciones, moneda, enlace }: Props) {
 }
 
 /** «US$ 562,40 por unidad»: precio derivado de una operación, para el panel de edición. */
-export function porUnidad(o: Pick<Operacion, "precioUnitario">, moneda: Moneda): string {
+export function porUnidad(o: Pick<OperacionCompleta, "precioUnitario">, moneda: Moneda): string {
   return `${enMoneda(o.precioUnitario, moneda)} por unidad`;
 }

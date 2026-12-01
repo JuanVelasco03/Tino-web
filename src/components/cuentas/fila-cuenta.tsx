@@ -2,8 +2,9 @@ import type { DragEventHandler, ReactNode } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, GripVertical, Pencil } from "lucide-react";
 import { formatearDinero, formatearTasa } from "@/domain/dinero/formato";
-import type { Cuenta } from "@/services/cuentas";
+import type { CuentaVista as Cuenta } from "@/services/cuentas";
 import { IconoCuenta, ROTULO_TIPO_CUENTA } from "../iconos";
+import { CifraOculta } from "../privacidad/cifra-oculta";
 import { enlaceCuenta } from "./rutas";
 
 /** Pesos sin «COP»: los saldos de la pantalla están en pesos (una inversión USD lleva su valor en dólares debajo). */
@@ -12,13 +13,13 @@ export function pesos(monto: bigint): string {
 }
 
 /** Saldo como se muestra: un pasivo es deuda y lleva «−» (lo pone la web, N-15). */
-export function saldoMostrado(cuenta: Cuenta): string {
+export function saldoMostrado(cuenta: Cuenta & { saldo: bigint }): string {
   return pesos(cuenta.naturaleza === "pasivo" ? -cuenta.saldo : cuenta.saldo);
 }
 
-/** Valor de mercado de una inversión USD, en su moneda: «US$ 7.750,00». `null` en COP. */
+/** Valor de mercado de una inversión USD, en su moneda: «US$ 7.750,00». `null` en COP o con las cifras ocultas. */
 function valorEnDolares(cuenta: Cuenta): string | null {
-  if (!cuenta.inversion || cuenta.moneda !== "USD") return null;
+  if (!cuenta.inversion || cuenta.moneda !== "USD" || cuenta.inversion.valorMercado === null) return null;
   return formatearDinero({ monto: cuenta.inversion.valorMercado, moneda: "USD" });
 }
 
@@ -118,7 +119,8 @@ const BOTON_ORDEN =
  * Fuera del modo «Ordenar», la fila es un enlace a su detalle (`/cuentas/<id>`,
  * SPEC 13); una inversión enlaza a su detalle en `/inversiones`. Ambas se
  * editan desde ahí con «Editar cuenta». Una inversión USD muestra su saldo en COP, «US$ 7.750,00»
- * debajo y «US$ 7.750,00 × 4.120,00» de detalle (REGLAS §6).
+ * debajo y «US$ 7.750,00 × 4.120,00» de detalle (REGLAS §6). Con las cifras
+ * ocultas (SPEC 14), una inversión muestra «••••» y ni su valor en dólares.
  */
 export function FilaCuenta({ cuenta, orden }: Props) {
   const ordenando = orden !== undefined;
@@ -198,7 +200,9 @@ export function FilaCuenta({ cuenta, orden }: Props) {
         </div>
       ) : (
         <div className="text-right">
-          {faltaTrm ? (
+          {cuenta.saldo === null ? (
+            <CifraOculta className="whitespace-nowrap text-cifra-s md:text-cifra-m" />
+          ) : faltaTrm ? (
             <div className="whitespace-nowrap text-etiqueta text-marca-texto">Sin TRM</div>
           ) : (
             <div
@@ -206,7 +210,7 @@ export function FilaCuenta({ cuenta, orden }: Props) {
                 esPasivo ? "text-salida-texto" : "text-texto"
               }`}
             >
-              {saldoMostrado(cuenta)}
+              {saldoMostrado({ ...cuenta, saldo: cuenta.saldo })}
             </div>
           )}
           {esPasivo && <div className="font-mono text-cifra-xs text-secundario">deuda</div>}

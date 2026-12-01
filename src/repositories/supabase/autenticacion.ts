@@ -61,14 +61,61 @@ export async function canjearCodigo(codigo: string): Promise<ResultadoAuth> {
  */
 export async function urlAccesoGoogle(
   urlRetorno: string,
+  opciones: { elegirCuenta?: boolean } = {},
 ): Promise<{ url: string; error: null } | { url: null; error: { codigo: string } }> {
   const supabase = await crearClienteServidor();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: urlRetorno },
+    options: {
+      redirectTo: urlRetorno,
+      // Al revelar cifras (SPEC 14), Google pide al menos elegir la cuenta.
+      ...(opciones.elegirCuenta ? { queryParams: { prompt: "select_account" } } : {}),
+    },
   });
   if (error || !data.url) return { url: null, error: { codigo: error?.code ?? "desconocido" } };
   return { url: data.url, error: null };
+}
+
+/** Sesión de la petición: usuario (`sub`), correo e identidades (`app_metadata.providers`). */
+export type SesionAuth = { usuarioId: string; correo: string | null; proveedores: string[] };
+
+/** La sesión de la petición, verificada con `getClaims()`; `null` sin sesión. */
+export async function sesionActual(): Promise<SesionAuth | null> {
+  const supabase = await crearClienteServidor();
+  const { data } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  if (!claims || typeof claims.sub !== "string" || claims.sub === "") return null;
+  const proveedores = (claims.app_metadata as { providers?: unknown } | undefined)?.providers;
+  return {
+    usuarioId: claims.sub,
+    correo: typeof claims.email === "string" && claims.email !== "" ? claims.email : null,
+    proveedores: Array.isArray(proveedores) ? proveedores.filter((p): p is string => typeof p === "string") : [],
+  };
+}
+
+/**
+ * Vuelve a identificar al usuario con su contraseña (`signInWithPassword`).
+ * Devuelve el `id` del usuario que entró: quien llama comprueba que sea el
+ * de la sesión. La contraseña no se guarda ni se registra.
+ */
+export async function verificarContrasena(
+  correo: string,
+  contrasena: string,
+): Promise<{ usuarioId: string; error: null } | { usuarioId: null; error: { codigo: string } }> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.auth.signInWithPassword({ email: correo, password: contrasena });
+  if (error || !data.user) return { usuarioId: null, error: { codigo: error?.code ?? "desconocido" } };
+  return { usuarioId: data.user.id, error: null };
+}
+
+/**
+ * Canjea el `code` del regreso de Google y devuelve el usuario de la sesión
+ * nueva, o `null` si el canje falló.
+ */
+export async function canjearCodigoConUsuario(codigo: string): Promise<string | null> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.auth.exchangeCodeForSession(codigo);
+  return error || !data.user ? null : data.user.id;
 }
 
 /** `true` si la petición porta una sesión válida (cookies de Supabase). */

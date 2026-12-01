@@ -18,7 +18,7 @@ import { pesos } from "@/domain/meta/presentacion";
 import { enfocarPrimerError } from "@/lib/enfocar-error";
 import { llamarAccion } from "@/lib/sin-conexion";
 import type { Meta, MetaCambio, MetaCuerpo, MetaDetalle, ModoMeta } from "@/domain/meta/tipos";
-import type { Cuenta } from "@/services/cuentas";
+import type { CuentaVista as Cuenta } from "@/services/cuentas";
 import { Boton } from "../boton";
 import { CampoMonto } from "../campo-monto";
 import { CampoSubrayado } from "../campo-subrayado";

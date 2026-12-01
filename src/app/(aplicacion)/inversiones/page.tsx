@@ -15,9 +15,11 @@ import { SelectorInversiones } from "@/components/inversiones/selector-inversion
 import { TablaPosiciones } from "@/components/inversiones/tabla-posiciones";
 import { LineaTrm } from "@/components/linea-trm";
 import { notaPrecios } from "@/domain/inversion/presentacion";
+import { redactarInversion, redactarInversiones, redactarOperaciones } from "@/domain/privacidad/redactar";
 import { ErrorApi, obtenerInversion, obtenerInversiones, obtenerOperaciones, type Operacion } from "@/services/inversiones";
 import { obtenerPerfil } from "@/services/perfil";
 import { esId } from "../captura/entrada";
+import { piezasCifras } from "../privacidad/cifras";
 import {
   buscarActivo,
   cambiarCotizacion,
@@ -61,10 +63,14 @@ async function operacionesDe(id: string): Promise<Operacion[] | null> {
  * (también una archivada, en solo lectura). `?nueva=1` abre el alta;
  * `&precio=<activoId>`, el bloque de precio; `&operacion=nueva|<id>`, el
  * panel de operación. Un id desconocido vuelve a `/inversiones`. Toda cifra
- * llega de la API.
+ * llega de la API. Las cifras de la cuenta, las posiciones y las operaciones
+ * llegan ocultas salvo con el permiso de revelado (SPEC 14); `?revelar=1`
+ * abre el panel para revelarlas. Precios, cotización y TRM se ven siempre.
  */
 export default async function PaginaInversiones({ searchParams }: PageProps<"/inversiones">) {
-  const [lista, parametros] = await Promise.all([obtenerInversiones(), searchParams]);
+  const [completa, parametros] = await Promise.all([obtenerInversiones(), searchParams]);
+  const cifras = await piezasCifras("/inversiones", parametros);
+  const lista = redactarInversiones(completa, cifras.oculto);
   const idPedido = texto(parametros.inversion);
   const pideNueva = texto(parametros.nueva) === "1";
   const precioPedido = texto(parametros.precio);
@@ -73,10 +79,14 @@ export default async function PaginaInversiones({ searchParams }: PageProps<"/in
   if (idPedido !== undefined && !esId(idPedido)) redirect(RUTA_INVERSIONES);
   const id = idPedido ?? lista.inversiones[0]?.id ?? null;
 
-  const [detalle, operaciones, perfil] = id
+  const [detalleCompleto, operacionesCompletas, perfil] = id
     ? await Promise.all([obtenerInversion(id), operacionesDe(id), obtenerPerfil()])
     : [null, null, null];
-  if (id && (!detalle || !operaciones)) redirect(RUTA_INVERSIONES);
+  if (id && (!detalleCompleto || !operacionesCompletas)) redirect(RUTA_INVERSIONES);
+  // Se redacta antes de pasar nada a un componente: lo oculto no llega al navegador.
+  const detalle = detalleCompleto && redactarInversion(detalleCompleto, cifras.oculto);
+  const vistaOperaciones = operacionesCompletas && redactarOperaciones(operacionesCompletas, cifras.oculto);
+  const operaciones = vistaOperaciones?.operaciones ?? null;
 
   const panelNueva = pideNueva ? (
     <PanelInversion key="nueva" crear={crearInversion} rutaCierre={id ? rutaInversion(id) : RUTA_INVERSIONES} />
@@ -88,7 +98,7 @@ export default async function PaginaInversiones({ searchParams }: PageProps<"/in
       <div className="asentar flex flex-col gap-8">
         <h1 className="text-titulo-1">Inversiones</h1>
         <DiaUnoInversiones trm={lista.trm} trmDesactualizada={lista.trmDesactualizada} />
-        {panelNueva}
+        {panelNueva ?? cifras.panel}
       </div>
     );
   }
@@ -109,8 +119,8 @@ export default async function PaginaInversiones({ searchParams }: PageProps<"/in
     <BloquePrecio key={posicionAbierta.activoId} detalle={detalle} posicion={posicionAbierta} acciones={ACCIONES_PRECIO} />
   ) : null;
 
-  let panel = panelNueva;
-  if (!panel && operacionPedida !== undefined) {
+  let panel = panelNueva ?? cifras.panel;
+  if (!panelNueva && operacionPedida !== undefined) {
     panel = (
       <PanelOperacion
         key={operacionAbierta?.id ?? "nueva"}
@@ -126,7 +136,7 @@ export default async function PaginaInversiones({ searchParams }: PageProps<"/in
 
   return (
     <div className="asentar flex flex-col gap-8">
-      <CabeceraInversion detalle={detalle} />
+      <CabeceraInversion detalle={detalle} control={cifras.control} />
 
       <SelectorInversiones inversiones={lista.inversiones} elegida={detalle.id} />
 
@@ -154,7 +164,7 @@ export default async function PaginaInversiones({ searchParams }: PageProps<"/in
       )}
 
       <ListaOperaciones
-        operaciones={operaciones}
+        operaciones={vistaOperaciones ?? { oculto: cifras.oculto, operaciones }}
         moneda={detalle.moneda}
         enlace={archivada ? undefined : (o) => rutaInversion(detalle.id, { operacion: o.id })}
       />

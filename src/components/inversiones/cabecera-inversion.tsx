@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Plus } from "lucide-react";
 import { subtituloInversion } from "@/domain/inversion/presentacion";
 import type { InversionDetalle } from "@/domain/inversion/tipos";
@@ -7,6 +8,8 @@ import { rutaNueva } from "./rutas";
 
 type Props = {
   detalle: Pick<InversionDetalle, "id" | "nombre" | "moneda" | "archivadaEn" | "trm" | "trmDesactualizada">;
+  /** `ControlCifras` de la página (SPEC 14), bajo el subtítulo. */
+  control?: ReactNode;
 };
 
 /**
@@ -16,7 +19,7 @@ type Props = {
  * con fecha y fuente, solo en USD. En móvil, el subtítulo sin «· activo» y la
  * TRM va bajo las cifras (la pone la página).
  */
-export function CabeceraInversion({ detalle }: Props) {
+export function CabeceraInversion({ detalle, control }: Props) {
   const archivada = detalle.archivadaEn !== null;
   return (
     <header className="flex flex-col gap-1">
@@ -40,6 +43,7 @@ export function CabeceraInversion({ detalle }: Props) {
           <LineaTrm trm={detalle.trm} desactualizada={detalle.trmDesactualizada} className="hidden lg:flex lg:text-right" />
         )}
       </div>
+      {control && <div className="-mb-2 flex">{control}</div>}
     </header>
   );
 }

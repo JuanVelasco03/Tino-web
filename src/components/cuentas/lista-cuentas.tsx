@@ -1,13 +1,13 @@
 "use client";
 
-import { useMemo, useState, useTransition, type DragEvent } from "react";
+import { useMemo, useState, useTransition, type DragEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowDownUp, Check, Plus } from "lucide-react";
 import { moverA, ordenCambio } from "@/domain/cuenta/orden";
 import { formatearTasa } from "@/domain/dinero/formato";
 import { formatearFecha, formatearFechaSinAnio } from "@/domain/fecha/formato";
-import type { CambioOrden, Cuenta, ListaCuentas as Lista, Naturaleza, ResultadoOrden } from "@/services/cuentas";
+import type { CambioOrden, CuentaVista as Cuenta, ListaCuentasVista as Lista, Naturaleza, ResultadoOrden } from "@/services/cuentas";
 import { rutaNuevo } from "../deudas/rutas";
 import { EstadoVacio } from "../estado-vacio";
 import { EnlaceTexto } from "../enlace-texto";
@@ -21,6 +21,8 @@ type Props = {
   lista: Lista;
   /** Server action; llega por prop desde la página (los componentes no importan `app/`). */
   guardarOrden: (cambios: CambioOrden[]) => Promise<ResultadoOrden>;
+  /** `ControlCifras` de la página (SPEC 14), bajo el subtítulo. */
+  control?: ReactNode;
 };
 
 type Orden = Record<Naturaleza, string[]>;
@@ -45,7 +47,7 @@ function ordenDe(lista: Lista): Orden {
  * Lista de cuentas: cabecera, Activos, Pasivos y cierre. Dibuja el arreglo de
  * la API tal como llega (N-25). En modo «Ordenar» el orden es local hasta «Listo».
  */
-export function ListaCuentas({ lista, guardarOrden }: Props) {
+export function ListaCuentas({ lista, guardarOrden, control }: Props) {
   const router = useRouter();
   const [ordenando, setOrdenando] = useState(false);
   const [orden, setOrden] = useState<Orden>(() => ordenDe(lista));
@@ -190,6 +192,7 @@ export function ListaCuentas({ lista, guardarOrden }: Props) {
               </span>
             )}
           </p>
+          {control && <div className="-mb-2 flex">{control}</div>}
         </div>
 
         <div className="hidden gap-3 md:flex">

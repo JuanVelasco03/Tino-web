@@ -8,6 +8,7 @@ import { formatearFechaSinAnio } from "@/domain/fecha/formato";
 import { Boton } from "../boton";
 import { useContextoCaptura } from "../captura/proveedor-captura";
 import { EnlaceTexto } from "../enlace-texto";
+import { CifraOculta } from "../privacidad/cifra-oculta";
 import { GraficaPatrimonio } from "./grafica-patrimonio";
 
 /** Respuesta al pulsar: el botón cede apenas (0,98) y vuelve. Con movimiento reducido, solo el color. */
@@ -20,8 +21,8 @@ type Props = {
   inicio: string | null;
   /** Hoy en la zona del usuario: primera casilla de la gráfica. */
   fechaHoy: string;
-  /** Patrimonio de hoy (saldos iniciales), de la API. */
-  patrimonioHoy: bigint;
+  /** Patrimonio de hoy (saldos iniciales), de la API. `null`: oculto (SPEC 14). */
+  patrimonioHoy: bigint | null;
 };
 
 const CIFRAS = [
@@ -148,9 +149,13 @@ export function VistaDiaUno({ cuentasActivas, inicio, fechaHoy, patrimonioHoy, a
               <span className="text-etiqueta font-normal text-secundario">Punto de partida · {formatearFechaSinAnio(partida)}</span>
             </div>
             <div className="pt-4 pb-4 md:pb-6">
-              <span className="font-mono text-cifra-l tabular-nums">
-                {formatearDinero({ monto: patrimonioHoy, moneda: "COP" }, { omitirCOP: true })}
-              </span>
+              {patrimonioHoy === null ? (
+                <CifraOculta className="text-cifra-l" />
+              ) : (
+                <span className="font-mono text-cifra-l tabular-nums">
+                  {formatearDinero({ monto: patrimonioHoy, moneda: "COP" }, { omitirCOP: true })}
+                </span>
+              )}
             </div>
             <GraficaPatrimonio puntoDePartida={{ fechaHoy }} />
             <p className="hidden pt-4 text-etiqueta font-normal text-secundario md:block">

@@ -230,4 +230,5 @@ Map: src/components/boton.tsx
 Map: referencias/export-movimientos/Movimientos.dc.html
 Map: src/domain/movimiento/filtros.ts
 Map: src/domain/resumen/grafica.ts
+Map: src/components/privacidad/
 Full: .impeccable/design-full.md (read a section when you need its detail)

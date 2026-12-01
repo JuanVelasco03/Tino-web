@@ -7,6 +7,7 @@ import { ErrorApi } from "@/repositories/api/cliente";
 import { listarCuentas, type Cuenta, type Trm } from "@/repositories/api/cuentas";
 import type { TipoCaptura as TipoMovimiento } from "@/repositories/api/movimientos";
 import * as apiReglas from "@/repositories/api/reglas";
+import type { CapturaVista, CuentaVista } from "@/domain/privacidad/redactar";
 
 export type { Captura, Categoria, Cuenta, Oferta, Propuesta, Sugerencias, Trm };
 export { ErrorApi };
@@ -18,7 +19,11 @@ export { ErrorApi };
  */
 export type DatosCaptura = { captura: Captura; cuentas: Cuenta[]; trm?: Trm | null };
 
-export type ResultadoCarga = ({ ok: true } & DatosCaptura) | { ok: false; codigo: string; mensaje: string };
+/** La captura como la ven los componentes: el saldo de las inversiones oculto o no (SPEC 14). */
+export type CuentaCaptura = CuentaVista<Cuenta>;
+export type DatosCapturaVista = CapturaVista<Cuenta, DatosCaptura>;
+
+export type ResultadoCarga = ({ ok: true } & DatosCapturaVista) | { ok: false; codigo: string; mensaje: string };
 
 export type ResultadoSugerencias = { ok: true; sugerencias: Sugerencias } | { ok: false; codigo: string; mensaje: string };
 

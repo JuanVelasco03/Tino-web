@@ -85,7 +85,10 @@ const FRASE_TRM =
  * TRM) y la de los precios automáticos (cierre e intradía). En COP sin
  * automáticas, `[]`.
  */
-export function notaPrecios(d: Pick<InversionDetalle, "moneda" | "trm" | "posiciones">, zona: string): string[] {
+export function notaPrecios(
+  d: Pick<InversionDetalle, "moneda" | "trm"> & { posiciones: readonly Pick<Posicion, "simbolo" | "precioOrigen" | "precioFecha" | "precioCotizadoEn">[] },
+  zona: string,
+): string[] {
   const frases: string[] = [];
   if (d.moneda === "USD" && d.trm !== null) frases.push(FRASE_TRM);
 

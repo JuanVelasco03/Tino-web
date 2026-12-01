@@ -14,6 +14,7 @@ import type {
   TipoCuenta,
 } from "@/repositories/api/cuentas";
 import { MENSAJE_SIN_API } from "@/lib/sin-conexion";
+import type { CuentaVista as Vista, ListaCuentasVista as ListaVista } from "@/domain/privacidad/redactar";
 
 export type {
   AltaCuenta,
@@ -29,6 +30,10 @@ export type {
   ValoresCuenta,
 };
 export { ErrorApi };
+
+/** Cuenta y lista como las ven los componentes, con las cifras de inversión ocultas o no (SPEC 14). */
+export type CuentaVista = Vista<Cuenta>;
+export type ListaCuentasVista = ListaVista<Cuenta, ListaCuentas>;
 
 /** Nuevo orden de un grupo. La server action recibe uno o dos, solo los que cambiaron. */
 export type CambioOrden = { naturaleza: Naturaleza; ids: string[] };

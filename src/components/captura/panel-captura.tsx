@@ -6,7 +6,7 @@ import { admiteGastoIngreso } from "@/domain/cuenta/naturaleza";
 import { formatearDinero, formatearTasa } from "@/domain/dinero/formato";
 import type { CuentaDePrestamo } from "@/domain/movimiento/edicion";
 import { importeEnPatrimonio } from "@/domain/movimiento/vista-previa";
-import type { Cuenta } from "@/services/captura";
+import type { CuentaCaptura as Cuenta } from "@/services/captura";
 import type { TipoMovimiento } from "@/services/movimientos";
 import { BloqueEliminar, PedirEliminar } from "../bloque-eliminar";
 import { Boton } from "../boton";

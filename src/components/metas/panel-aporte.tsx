@@ -8,7 +8,7 @@ import { pesos } from "@/domain/meta/presentacion";
 import { enfocarPrimerError } from "@/lib/enfocar-error";
 import { llamarAccion } from "@/lib/sin-conexion";
 import type { AporteCambio, AporteCuerpo, FilaAporte, MetaDetalle } from "@/domain/meta/tipos";
-import type { Cuenta } from "@/services/cuentas";
+import type { CuentaVista as Cuenta } from "@/services/cuentas";
 import { BloqueEliminar, PedirEliminar } from "../bloque-eliminar";
 import { Boton } from "../boton";
 import { CampoMonto } from "../campo-monto";

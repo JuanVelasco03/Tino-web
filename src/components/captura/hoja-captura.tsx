@@ -5,12 +5,13 @@ import { Check, Lock, X } from "lucide-react";
 import { formatearEntrada } from "@/domain/dinero/entrada";
 import { formatearDinero, type Moneda } from "@/domain/dinero/formato";
 import { formatearDiaSemana, formatearFechaSinAnio } from "@/domain/fecha/formato";
-import type { Cuenta } from "@/services/captura";
+import type { CuentaCaptura as Cuenta } from "@/services/captura";
 import { BloqueEliminar, PedirEliminar } from "../bloque-eliminar";
 import { Boton } from "../boton";
 import { Calendario } from "../calendario";
 import { ChipCategoria } from "../chip-categoria";
 import { IconoCuenta, ROTULO_TIPO_CUENTA } from "../iconos";
+import { CifraOculta } from "../privacidad/cifra-oculta";
 import { MensajeError } from "../mensaje-error";
 import { AvisoRegistro } from "./aviso-registro";
 import { EditorPartes } from "./editor-partes";
@@ -111,7 +112,8 @@ function FilaHoja({
   nombre: string;
   detalle?: string;
   previo?: string;
-  cifra?: string;
+  /** `null`: cifra oculta (SPEC 14), «••••». */
+  cifra?: string | null;
   elegida: boolean;
   alPulsar: () => void;
 }) {
@@ -129,7 +131,7 @@ function FilaHoja({
       </span>
       <span className="flex flex-col items-end">
         {previo && <span className="text-rotulo uppercase text-secundario">{previo}</span>}
-        {cifra && <span className="font-mono text-cifra-s tabular-nums">{cifra}</span>}
+        {cifra === null ? <CifraOculta className="text-cifra-s" /> : cifra && <span className="font-mono text-cifra-s tabular-nums">{cifra}</span>}
       </span>
       <span className="flex">{elegida && <Check size={18} strokeWidth={1.5} aria-hidden />}</span>
     </button>
@@ -292,7 +294,7 @@ export function HojaCaptura({ c }: { c: EstadoFormulario }) {
           nombre={cuenta.nombre}
           detalle={cuenta.id === idPredeterminada ? `${tipo} · Predeterminada` : tipo}
           previo={cuenta.naturaleza === "pasivo" ? "Debes" : undefined}
-          cifra={pesos(cuenta.saldo)}
+          cifra={cuenta.saldo === null ? null : pesos(cuenta.saldo)}
           elegida={cuenta.id === elegida}
           alPulsar={() => {
             c.cambiar(rol === "cuenta" ? "cuentaId" : "destinoId", cuenta.id);

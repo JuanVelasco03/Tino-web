@@ -1,18 +1,24 @@
 "use server";
 
+import { redactarCaptura } from "@/domain/privacidad/redactar";
 import * as captura from "@/services/captura";
 import type { ResultadoCarga, ResultadoSugerencias } from "@/services/captura";
 import * as movimientos from "@/services/movimientos";
 import type { MovimientoCuerpo, ResultadoRegistro, ResultadoSimple, TipoCaptura } from "@/services/movimientos";
 import * as perfil from "@/services/perfil";
+import { cifrasOcultas } from "@/services/privacidad";
 import { cuerpoValido, ENTRADA_INVALIDA, esId, esTipo, fallo, revalidarAfectadas } from "./entrada";
 
 const MENSAJE_CARGA = "No pudimos cargar el formulario.";
 
-/** `GET /captura` y `GET /cuentas` al abrir el formulario. */
+/**
+ * `GET /captura` y `GET /cuentas` al abrir el formulario. El saldo de las
+ * fichas de inversión llega oculto salvo con el permiso de revelado (SPEC 14).
+ */
 export async function cargarCaptura(): Promise<ResultadoCarga> {
   try {
-    return { ok: true, ...(await captura.cargar()) };
+    const [datos, oculto] = await Promise.all([captura.cargar(), cifrasOcultas()]);
+    return { ok: true, ...redactarCaptura(datos, oculto) };
   } catch (error) {
     const { codigo } = fallo(error);
     return { ok: false, codigo, mensaje: MENSAJE_CARGA };

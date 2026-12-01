@@ -1,10 +1,12 @@
 import { enMoneda } from "@/domain/inversion/presentacion";
-import type { InversionResumen } from "@/domain/inversion/tipos";
+import type { InversionResumenVista } from "@/domain/privacidad/redactar";
 import { ChipCategoria } from "../chip-categoria";
+import { CifraOculta } from "../privacidad/cifra-oculta";
 import { rutaInversion } from "./rutas";
 
 type Props = {
-  inversiones: readonly InversionResumen[];
+  /** Con las cifras ocultas (SPEC 14), el valor de mercado en `null`: «••••». */
+  inversiones: readonly InversionResumenVista[];
   /** La abierta; una archivada no está en la lista y no marca ninguna. */
   elegida: string | null;
 };
@@ -22,7 +24,7 @@ export function SelectorInversiones({ inversiones, elegida }: Props) {
         <ChipCategoria
           key={i.id}
           etiqueta={i.nombre}
-          detalle={enMoneda(i.valorMercado, i.moneda)}
+          detalle={i.valorMercado === null ? <CifraOculta /> : enMoneda(i.valorMercado, i.moneda)}
           href={rutaInversion(i.id)}
           seleccionada={i.id === elegida}
         />

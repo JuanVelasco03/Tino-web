@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import type { Naturaleza } from "@/services/cuentas";
+import { CifraOculta } from "../privacidad/cifra-oculta";
 import { pesos } from "./fila-cuenta";
 
 type Props = {
   naturaleza: Naturaleza;
-  /** Total del grupo tal como lo da la API; en pasivos, la deuda positiva. */
-  total: bigint;
+  /** Total del grupo tal como lo da la API; en pasivos, la deuda positiva. `null`: oculto (SPEC 14). */
+  total: bigint | null;
   vacio: boolean;
   /** Las `<FilaCuenta>` del grupo, en el orden del arreglo. */
   children: ReactNode;
@@ -41,13 +42,17 @@ export function GrupoCuentas({ naturaleza, total, vacio, children }: Props) {
           <span className="truncate text-etiqueta font-normal text-secundario">{textos.subtitulo}</span>
         </h2>
         <span className="hidden text-rotulo uppercase text-secundario md:block">Detalle</span>
-        <span
-          className={`whitespace-nowrap text-right font-mono text-cifra-s tabular-nums md:text-cifra-m ${
-            esPasivo ? "text-salida-texto" : "text-texto"
-          }`}
-        >
-          {pesos(esPasivo ? -total : total)}
-        </span>
+        {total === null ? (
+          <CifraOculta className="whitespace-nowrap text-right text-cifra-s md:text-cifra-m" />
+        ) : (
+          <span
+            className={`whitespace-nowrap text-right font-mono text-cifra-s tabular-nums md:text-cifra-m ${
+              esPasivo ? "text-salida-texto" : "text-texto"
+            }`}
+          >
+            {pesos(esPasivo ? -total : total)}
+          </span>
+        )}
       </div>
 
       {vacio ? (

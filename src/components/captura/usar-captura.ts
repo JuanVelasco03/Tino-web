@@ -6,7 +6,7 @@ import type { Sentido } from "@/domain/cuenta/naturaleza";
 import { cuerpoDesdeValores, type Categoria } from "@/domain/movimiento/cuerpo";
 import { esIniciales, valoresDesdeIniciales, type InicialesCaptura } from "@/domain/movimiento/iniciales";
 import { saldoResultante } from "@/domain/movimiento/vista-previa";
-import type { Cuenta, DatosCaptura, ResultadoCarga, ResultadoSugerencias } from "@/services/captura";
+import type { CuentaCaptura as Cuenta, DatosCapturaVista, ResultadoCarga, ResultadoSugerencias } from "@/services/captura";
 import type {
   Movimiento,
   MovimientoCuerpo,
@@ -65,7 +65,7 @@ function sentidoDe(tipo: TipoMovimiento, rol: RolCuenta): Sentido {
 export function useCaptura(acciones: AccionesCaptura) {
   const [abierto, setAbierto] = useState(false);
   const [estadoCarga, setEstadoCarga] = useState<EstadoCarga>("inactiva");
-  const [datos, setDatos] = useState<DatosCaptura | null>(null);
+  const [datos, setDatos] = useState<Omit<DatosCapturaVista, "oculto"> | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const [oferta, setOferta] = useState<EstadoOferta | null>(null);
@@ -263,11 +263,11 @@ export function useCaptura(acciones: AccionesCaptura) {
    */
   function vistaPrevia(cuenta: Cuenta, rol: RolCuenta): bigint | null {
     const elegida = rol === "cuenta" ? valores.cuentaId : valores.destinoId;
-    if (cuenta.id !== elegida || cuenta.tipo === "inversion") return null;
+    if (cuenta.id !== elegida || cuenta.tipo === "inversion" || cuenta.saldo === null) return null;
     if (rol === "destino" && valores.tipo !== "transferencia") return null;
     const monto = rol === "destino" && f.conMontoDestino ? f.montoDestinoNumero : f.montoNumero;
     if (monto === null) return null;
-    return saldoResultante(cuenta, sentidoDe(valores.tipo, rol), monto);
+    return saldoResultante({ tipo: cuenta.tipo, saldo: cuenta.saldo }, sentidoDe(valores.tipo, rol), monto);
   }
 
   return {

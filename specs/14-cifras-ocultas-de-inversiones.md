@@ -1,6 +1,6 @@
 # SPEC 14 — Cifras ocultas de inversiones y patrimonio
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01, SPEC 03, SPEC 05, SPEC 07, SPEC 10, SPEC 12
 > **Fecha:** 2026-11-30
 > **Objetivo:** Que las cifras de inversiones y patrimonio lleguen siempre ocultas («••••») desde el servidor y solo se vean durante 10 minutos tras volver a identificarse con el proveedor (contraseña o Google).

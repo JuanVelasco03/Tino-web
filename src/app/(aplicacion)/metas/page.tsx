@@ -10,9 +10,11 @@ import { ListaMetas, TotalesCabecera } from "@/components/metas/lista-metas";
 import { PanelAporte, type AccionesPanelAporte } from "@/components/metas/panel-aporte";
 import { PanelMeta, type AccionesPanelMeta } from "@/components/metas/panel-meta";
 import { RUTA_ARCHIVADAS, RUTA_METAS, rutaMeta, rutaNueva } from "@/components/metas/rutas";
-import { obtenerCuentas, type Cuenta } from "@/services/cuentas";
+import { redactarCuenta, redactarMeta, redactarMetas } from "@/domain/privacidad/redactar";
+import { obtenerCuentas, type CuentaVista } from "@/services/cuentas";
 import { obtenerMeta, obtenerMetas, type MetaDetalle } from "@/services/metas";
 import { esId } from "../captura/entrada";
+import { piezasCifras } from "../privacidad/cifras";
 import {
   archivarMeta,
   crearMeta,
@@ -34,11 +36,14 @@ function texto(valor: string | string[] | undefined): string | undefined {
   return typeof valor === "string" ? valor : undefined;
 }
 
-/** Cuentas activas para los paneles (`GET /cuentas`). Un fallo se muestra en el panel. */
-async function cuentasFormulario(): Promise<Cuenta[] | null> {
+/**
+ * Cuentas activas para los paneles (`GET /cuentas`), con el saldo de las
+ * inversiones oculto o no (SPEC 14). Un fallo se muestra en el panel.
+ */
+async function cuentasFormulario(oculto: boolean): Promise<CuentaVista[] | null> {
   try {
     const lista = await obtenerCuentas();
-    return [...lista.activos.cuentas, ...lista.pasivos.cuentas];
+    return [...lista.activos.cuentas, ...lista.pasivos.cuentas].map((c) => redactarCuenta(c, oculto));
   } catch (error) {
     // La sesión vencida redirige; cualquier otro fallo deja el panel con su aviso.
     unstable_rethrow(error);
@@ -84,15 +89,21 @@ function panelImposible(panel: Panel, d: MetaDetalle): boolean {
  * móvil sin parámetro, solo la lista. `?nueva=1` abre el alta; `&editar=1`,
  * `&registrar=aporte|retiro` y `&aporte=<id>`, los paneles de esa meta. Un id
  * desconocido o un panel imposible vuelven atrás. Toda cifra llega de la API.
+ * En las metas sobre una inversión, avance, ritmo y valores llegan ocultos
+ * salvo con el permiso de revelado (SPEC 14); `?revelar=1` abre el panel.
  */
 export default async function PaginaMetas({ searchParams }: PageProps<"/metas">) {
   const parametros = await searchParams;
   const idPedido = texto(parametros.meta);
   if (idPedido !== undefined && !esId(idPedido)) redirect(RUTA_METAS);
   const panel = panelPedido(parametros);
+  const cifras = await piezasCifras("/metas", parametros);
+  const { oculto } = cifras;
 
-  // Con `?meta`, lista y detalle en paralelo.
-  const [datos, pedido] = await Promise.all([obtenerMetas(), idPedido ? obtenerMeta(idPedido) : null]);
+  // Con `?meta`, lista y detalle en paralelo. Se redacta antes de pasar nada a un componente.
+  const [completas, pedidoCompleto] = await Promise.all([obtenerMetas(), idPedido ? obtenerMeta(idPedido) : null]);
+  const datos = redactarMetas(completas, oculto);
+  const pedido = pedidoCompleto && redactarMeta(pedidoCompleto, oculto);
   const todas = [...datos.activas, ...datos.cumplidas];
   if (idPedido !== undefined && (!todas.some((m) => m.id === idPedido) || pedido === null)) redirect(RUTA_METAS);
 
@@ -100,15 +111,15 @@ export default async function PaginaMetas({ searchParams }: PageProps<"/metas">)
   const primera = todas[0] ?? null;
   const necesitaCuentas = panel !== null && (panel.tipo === "nueva" || panel.tipo === "editar" || (panel.tipo === "registrar" && panel.registro === "aporte"));
   const [detalle, cuentas] = await Promise.all([
-    pedido ?? (primera ? obtenerMeta(primera.id) : null),
-    necesitaCuentas ? cuentasFormulario() : null,
+    pedido ?? (primera ? obtenerMeta(primera.id).then((m) => m && redactarMeta(m, oculto)) : null),
+    necesitaCuentas ? cuentasFormulario(oculto) : null,
   ]);
   if (primera && !detalle) redirect(RUTA_METAS);
 
   const abierta = idPedido !== undefined && detalle !== null ? detalle : null;
   if (abierta && panelImposible(panel, abierta)) redirect(rutaMeta(abierta.id));
 
-  let hoja = null;
+  let hoja = cifras.panel;
   if (panel?.tipo === "nueva") {
     hoja = (
       <PanelMeta
@@ -182,6 +193,7 @@ export default async function PaginaMetas({ searchParams }: PageProps<"/metas">)
             </Link>
           </div>
           <TotalesCabecera totales={datos.totales} activas={datos.activas} />
+          {!vacio && <div className="-mb-2 flex">{cifras.control}</div>}
         </header>
 
         {vacio ? (

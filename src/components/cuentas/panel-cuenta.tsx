@@ -39,9 +39,15 @@ export type AccionesCuenta = {
   eliminar: (id: string) => Promise<ResultadoCuenta>;
 };
 
+/**
+ * Lo que el panel edita: sin las cifras de inversión, y sin el saldo de una
+ * inversión (`null`), que no edita y no deben viajar al navegador (SPEC 14).
+ */
+type CuentaEditada = Omit<Cuenta, "saldo" | "inversion"> & { saldo: bigint | null };
+
 type Props = {
   /** `null`: alta. Con cuenta: edición de una cuenta no archivada. */
-  cuenta: Cuenta | null;
+  cuenta: CuentaEditada | null;
   acciones: AccionesCuenta;
   /** Efectivo y banco activas, en su orden: «Se paga desde» de una tarjeta. */
   cuentasPago?: readonly CuentaPago[];
@@ -63,7 +69,7 @@ const OPCIONES_ACTIVO = [opcion("banco"), opcion("efectivo")];
 
 const VALORES_ALTA: ValoresCuenta = { nombre: "", tipo: "banco", detalle: "", saldo: "", cupo: "" };
 
-function valoresDe(cuenta: Cuenta): ValoresCuenta {
+function valoresDe(cuenta: CuentaEditada): ValoresCuenta {
   return {
     nombre: cuenta.nombre,
     tipo: cuenta.tipo,

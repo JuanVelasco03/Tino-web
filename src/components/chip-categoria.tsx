@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
 
@@ -15,8 +16,8 @@ type Props = {
   deshabilitado?: boolean;
   /** Con él, el chip es un enlace (sin mover el scroll) y `seleccionada` marca la página actual. */
   href?: string;
-  /** Cifra tras el rótulo, en mono cifra-xs secundaria («US$ 7.750,00»). */
-  detalle?: string;
+  /** Cifra tras el rótulo, en mono cifra-xs secundaria («US$ 7.750,00», o `CifraOculta`). */
+  detalle?: ReactNode;
   /** Solo presenta, sin control: un `<span>` neutro y compacto (la categoría «Ajuste» en el libro). */
   estatico?: boolean;
 };

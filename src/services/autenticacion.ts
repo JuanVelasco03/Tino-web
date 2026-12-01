@@ -9,6 +9,7 @@ import {
 } from "@/domain/autenticacion/credenciales";
 import { MENSAJE_SIN_API } from "@/lib/sin-conexion";
 import * as repositorio from "@/repositories/supabase/autenticacion";
+import { ocultar } from "./privacidad";
 import type { TipoEnlace } from "@/repositories/supabase/autenticacion";
 
 export const MENSAJES = {
@@ -58,6 +59,8 @@ export async function entrar(correo: string, contrasena: string): Promise<Result
   if (error) {
     return { tipo: "error", mensaje: mensajeDeSupabase(error.codigo), correo };
   }
+  // Cada inicio de sesión empieza con las cifras ocultas (SPEC 14).
+  await ocultar();
   return { tipo: "exito" };
 }
 
@@ -117,9 +120,12 @@ export async function iniciarConGoogle(urlRetorno: string): Promise<string | nul
 /** `true` si el `code` con el que Google (vía Supabase) regresó se canjeó por una sesión. */
 export async function completarConGoogle(codigo: string): Promise<boolean> {
   const { error } = await repositorio.canjearCodigo(codigo);
+  // Cada inicio de sesión empieza con las cifras ocultas (SPEC 14).
+  if (error === null) await ocultar();
   return error === null;
 }
 
 export async function salir(): Promise<void> {
+  await ocultar();
   await repositorio.cerrarSesion();
 }

@@ -33,6 +33,7 @@ import { MuestraCuentas } from "./muestras-cuentas";
 import { MuestraDeudas } from "./muestras-deudas";
 import { MuestraInversiones } from "./muestras-inversiones";
 import { MuestraMetas } from "./muestras-metas";
+import { MuestraPrivacidad } from "./muestras-privacidad";
 import {
   MuestraAvisoRegistro,
   MuestraBloqueEliminar,
@@ -803,6 +804,16 @@ export default function Estilos() {
           {(["light", "dark"] as const).map((modo) => (
             <Panel key={modo} modo={modo} titulo={modo === "light" ? "Claro · papel" : "Oscuro · tinta"} hex={modo === "light" ? "#FAF8F3" : "#12141A"}>
               <MuestraCuentas sufijo={modo} />
+            </Panel>
+          ))}
+        </div>
+      </Seccion>
+
+      <Seccion numero="13" titulo="Cifras ocultas" nota="Inversiones y patrimonio llegan ocultos; se revelan 10 minutos volviendo a identificarse">
+        <div className="grid grid-cols-1 gap-6">
+          {(["light", "dark"] as const).map((modo) => (
+            <Panel key={modo} modo={modo} titulo={modo === "light" ? "Claro · papel" : "Oscuro · tinta"} hex={modo === "light" ? "#FAF8F3" : "#12141A"}>
+              <MuestraPrivacidad sufijo={modo} />
             </Panel>
           ))}
         </div>

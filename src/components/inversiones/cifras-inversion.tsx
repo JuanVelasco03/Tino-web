@@ -1,10 +1,12 @@
+import type { ReactNode } from "react";
 import { enMoneda, equivalente, formatearPorcentaje, tonoSigno } from "@/domain/inversion/presentacion";
-import type { InversionDetalle } from "@/domain/inversion/tipos";
+import type { InversionDetalleVista } from "@/domain/privacidad/redactar";
+import { CifraOculta } from "../privacidad/cifra-oculta";
 
 type Props = {
   detalle: Pick<
-    InversionDetalle,
-    "moneda" | "valorMercado" | "valorMercadoCop" | "costo" | "costoCop" | "rendimiento" | "rendimientoCop" | "rendimientoPorcentaje"
+    InversionDetalleVista,
+    "moneda" | "valorMercado" | "valorMercadoCop" | "costo" | "costoCop" | "rendimiento" | "rendimientoCop" | "rendimientoPorcentaje" | "oculto"
   >;
 };
 
@@ -22,17 +24,39 @@ export function colorSigno(valor: bigint | number | null, base = false): string 
  * («≈ —» sin TRM); en COP no hay equivalente. Escritorio: tres columnas bajo
  * una raya fuerte (desde `lg`: por debajo, `US$ 1.080,08` en cifra-l no
  * cabe en un tercio). Por debajo, filas: valor de mercado y rendimiento, y
- * desde md también el costo.
+ * desde md también el costo. Con las cifras ocultas (SPEC 14), «••••» y sin
+ * equivalente.
  */
 export function CifrasInversion({ detalle }: Props) {
-  const usd = detalle.moneda === "USD";
-  const rendimiento = `${enMoneda(detalle.rendimiento, detalle.moneda, true)} · ${formatearPorcentaje(detalle.rendimientoPorcentaje)}`;
-  const color = colorSigno(detalle.rendimiento);
+  const usd = detalle.moneda === "USD" && !detalle.oculto;
+  const { valorMercado, costo, rendimiento } = detalle;
+  const oculta = <CifraOculta />;
 
-  const columnas = [
-    { rotulo: "Valor de mercado", cifra: enMoneda(detalle.valorMercado, detalle.moneda), equivalente: equivalente(detalle.valorMercadoCop), color: "", tamano: "text-cifra-l" },
-    { rotulo: "Costo de las posiciones", cifra: enMoneda(detalle.costo, detalle.moneda), equivalente: equivalente(detalle.costoCop), color: "", tamano: "text-cifra-m" },
-    { rotulo: "Rendimiento", cifra: rendimiento, equivalente: equivalente(detalle.rendimientoCop, { signo: true }), color, tamano: "text-cifra-m" },
+  const columnas: { rotulo: string; cifra: ReactNode; equivalente: string; color: string; tamano: string }[] = [
+    {
+      rotulo: "Valor de mercado",
+      cifra: valorMercado === null ? oculta : enMoneda(valorMercado, detalle.moneda),
+      equivalente: equivalente(detalle.valorMercadoCop),
+      color: "",
+      tamano: "text-cifra-l",
+    },
+    {
+      rotulo: "Costo de las posiciones",
+      cifra: costo === null ? oculta : enMoneda(costo, detalle.moneda),
+      equivalente: equivalente(detalle.costoCop),
+      color: "",
+      tamano: "text-cifra-m",
+    },
+    {
+      rotulo: "Rendimiento",
+      cifra:
+        rendimiento === null
+          ? oculta
+          : `${enMoneda(rendimiento, detalle.moneda, true)} · ${formatearPorcentaje(detalle.rendimientoPorcentaje)}`,
+      equivalente: equivalente(detalle.rendimientoCop, { signo: true }),
+      color: rendimiento === null ? "" : colorSigno(rendimiento),
+      tamano: "text-cifra-m",
+    },
   ];
 
   return (

@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { formatearDinero } from "@/domain/dinero/formato";
+import { CifraOculta } from "../privacidad/cifra-oculta";
 import { formatearMesCorto, mesDeFecha } from "@/domain/fecha/formato";
 import { CASILLAS, casillasPuntoDePartida, geometriaSerie, MARGEN, type Lienzo } from "@/domain/resumen/grafica";
 
@@ -190,17 +191,34 @@ function PuntoDePartida({ fechaHoy }: { fechaHoy: string }) {
  * Bloque «Patrimonio neto · 12 meses» (N-35 a N-39): el de hoy en cifra-l,
  * su variación «desde» el primer punto y la gráfica. Con un solo punto no hay
  * variación que contar: la cifra, el punto de partida y la nota del día uno.
+ * Oculto (`patrimonio: null`, SPEC 14): «••••» y sin la gráfica, que dibujaría
+ * la forma del patrimonio.
  */
 export function PatrimonioNeto({
   patrimonio,
   mes,
 }: {
-  patrimonio: { hoy: bigint; serie: Serie; variacionSerie: bigint };
+  patrimonio: { hoy: bigint; serie: Serie; variacionSerie: bigint } | null;
   /** `"YYYY-MM"` del mes consultado: en un mes cerrado, su cierre se marca en la gráfica. */
   mes?: string;
 }) {
-  const { hoy, serie, variacionSerie } = patrimonio;
   const titulo = useId();
+  if (patrimonio === null) {
+    return (
+      <section aria-labelledby={titulo}>
+        <div className="flex items-baseline justify-between gap-3 border-b border-raya pb-2">
+          <h2 id={titulo} className="text-rotulo uppercase">
+            Patrimonio neto · 12 meses
+          </h2>
+        </div>
+        <div className="pt-4 pb-4 md:pb-6">
+          <CifraOculta className="text-cifra-l" />
+        </div>
+        <p className="text-etiqueta font-normal text-secundario">Revela las cifras para ver la serie.</p>
+      </section>
+    );
+  }
+  const { hoy, serie, variacionSerie } = patrimonio;
   const desde = serie.length > 1 ? formatearMesCorto(mesDeFecha(serie[0].fecha)) : null;
   return (
     <section aria-labelledby={titulo}>

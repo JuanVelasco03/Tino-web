@@ -1,13 +1,18 @@
 import Link from "next/link";
 import { partesTotales, pesos, textoFechaLista, textoPorcentaje, textoRitmo } from "@/domain/meta/presentacion";
-import type { Meta, TotalesMetas } from "@/domain/meta/tipos";
+import type { Meta } from "@/domain/meta/tipos";
+import type { TotalesMetasVista } from "@/domain/privacidad/redactar";
 import { IconoCuenta } from "../iconos";
+import { CifraOculta } from "../privacidad/cifra-oculta";
 import { BarraAvance } from "./barra-avance";
 import { MarcaPendiente } from "../marca-pendiente";
 import { rutaMeta } from "./rutas";
 
+/** Una meta como llega a la lista: `oculto` si sus cifras de inversión no llegaron (SPEC 14). */
+type MetaFila = Meta & { oculto?: boolean };
+
 type PropsFila = {
-  m: Meta;
+  m: MetaFila;
   /** Hoy según la API; `null` en archivadas (fechas con año, sin ritmo). */
   fechaHoy: string | null;
   elegida: boolean;
@@ -22,8 +27,9 @@ type PropsFila = {
  */
 export function FilaMeta({ m, fechaHoy, elegida, archivada = false }: PropsFila) {
   const cumplida = m.cumplidaEl !== null;
-  const avance = m.avance === null ? "—" : pesos(m.avance);
-  const ritmo = cumplida ? null : textoRitmo(m, fechaHoy, "corto");
+  const oculto = m.oculto === true;
+  const avance = oculto ? <CifraOculta /> : m.avance === null ? "—" : pesos(m.avance);
+  const ritmo = cumplida || oculto ? null : textoRitmo(m, fechaHoy, "corto");
   return (
     <li>
       <Link
@@ -34,7 +40,9 @@ export function FilaMeta({ m, fechaHoy, elegida, archivada = false }: PropsFila)
       >
         <span className="flex items-baseline justify-between gap-3">
           <span className={`truncate text-cuerpo font-semibold ${cumplida ? "text-secundario" : ""}`}>{m.nombre}</span>
-          <span className="shrink-0 font-mono text-cifra-xs tabular-nums text-secundario">{textoPorcentaje(m.porcentaje)}</span>
+          <span className="shrink-0 font-mono text-cifra-xs tabular-nums text-secundario">
+            {oculto ? <CifraOculta /> : textoPorcentaje(m.porcentaje)}
+          </span>
         </span>
 
         {/* Móvil: el avance grande antes de la barra. */}
@@ -45,7 +53,7 @@ export function FilaMeta({ m, fechaHoy, elegida, archivada = false }: PropsFila)
           </span>
         </span>
 
-        <BarraAvance porcentaje={m.porcentaje} alto="lista" cumplida={cumplida} />
+        <BarraAvance porcentaje={m.porcentaje} alto="lista" cumplida={cumplida} oculto={oculto} />
 
         <span className="hidden items-baseline justify-between gap-3 md:flex">
           <span className="flex items-baseline gap-1">
@@ -70,7 +78,7 @@ export function FilaMeta({ m, fechaHoy, elegida, archivada = false }: PropsFila)
   );
 }
 
-function Grupo({ rotulo, metas, fechaHoy, elegida, cumplidas }: { rotulo: string; metas: readonly Meta[]; fechaHoy: string; elegida: string | null; cumplidas?: boolean }) {
+function Grupo({ rotulo, metas, fechaHoy, elegida, cumplidas }: { rotulo: string; metas: readonly MetaFila[]; fechaHoy: string; elegida: string | null; cumplidas?: boolean }) {
   if (metas.length === 0) return null;
   return (
     <section aria-label={rotulo}>
@@ -86,8 +94,8 @@ function Grupo({ rotulo, metas, fechaHoy, elegida, cumplidas }: { rotulo: string
 
 type Props = {
   /** En el orden de la API: se muestran sin reordenar. */
-  activas: readonly Meta[];
-  cumplidas: readonly Meta[];
+  activas: readonly MetaFila[];
+  cumplidas: readonly MetaFila[];
   fechaHoy: string;
   /** La meta cuyo detalle se ve: fila resaltada. */
   elegida: string | null;
@@ -117,14 +125,15 @@ export function ListaMetasArchivadas({ metas, elegida }: { metas: readonly Meta[
 /**
  * «En metas activas: 34.430.000 de 54.300.000» (móvil sin los dos puntos), en
  * `etiqueta` secundaria con el avance en mono tinta y el objetivo en mono
- * secundario. Sin TRM, « · sin 1 meta sin TRM» en `marca-texto`.
+ * secundario. Sin TRM, « · sin 1 meta sin TRM» en `marca-texto`. Con una meta
+ * de inversión oculta (SPEC 14), el avance va en «••••».
  */
-export function TotalesCabecera({ totales, activas }: { totales: TotalesMetas; activas: readonly Meta[] }) {
+export function TotalesCabecera({ totales, activas }: { totales: TotalesMetasVista; activas: readonly MetaFila[] }) {
   const p = partesTotales(totales, activas);
   if (p === null) return <p className="text-etiqueta font-normal text-secundario">Sin metas activas.</p>;
   return (
     <p className="text-etiqueta font-normal text-secundario">
-      En metas activas<span className="hidden md:inline">:</span> <span className="font-mono text-texto tabular-nums">{p.avance}</span> de{" "}
+      En metas activas<span className="hidden md:inline">:</span> {p.avance === null ? <CifraOculta className="text-texto" /> : <span className="font-mono text-texto tabular-nums">{p.avance}</span>} de{" "}
       <span className="font-mono tabular-nums">{p.objetivo}</span>
       {p.sinTrm && <span className="text-marca-texto"> {p.sinTrm}</span>}
     </p>

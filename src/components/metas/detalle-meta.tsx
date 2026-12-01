@@ -16,10 +16,14 @@ import {
   textoPorcentaje,
   textoRitmo,
 } from "@/domain/meta/presentacion";
-import type { FilaAporte, FilaValor, MetaDetalle } from "@/domain/meta/tipos";
+import type { FilaAporte, FilaValor, MetaDetalle as MetaDetalleCompleto } from "@/domain/meta/tipos";
 import { IconoCuenta } from "../iconos";
+import { CifraOculta } from "../privacidad/cifra-oculta";
 import { BarraAvance } from "./barra-avance";
 import { rutaAporte } from "./rutas";
+
+/** `oculto`: meta de inversión con las cifras ocultas (SPEC 14). */
+type MetaDetalle = MetaDetalleCompleto & { oculto?: boolean };
 
 type Props = {
   detalle: MetaDetalle;
@@ -37,7 +41,7 @@ type Props = {
  */
 const COLUMNAS = "grid-cols-[minmax(0,1fr)_96px_104px] @md:grid-cols-[64px_minmax(0,1fr)_120px_130px]";
 
-type Fila = { clave: string; fecha: string; etiqueta: string; monto: string; acumulado: string; href: string | null };
+type Fila = { clave: string; fecha: string; etiqueta: string; monto: ReactNode; acumulado: ReactNode; href: string | null };
 
 function filasAporte(d: MetaDetalle & { historial: FilaAporte[] }, enlazar: boolean): Fila[] {
   return d.historial.map((f) => ({
@@ -50,13 +54,13 @@ function filasAporte(d: MetaDetalle & { historial: FilaAporte[] }, enlazar: bool
   }));
 }
 
-function filasValor(historial: readonly FilaValor[], creadaEl: string): Fila[] {
+function filasValor(historial: readonly FilaValor[], creadaEl: string, oculto: boolean): Fila[] {
   return historial.map((f, i) => ({
     clave: `${f.tipo}-${f.fecha}-${i}`,
     fecha: f.fecha,
     etiqueta: etiquetaValor(f, creadaEl),
-    monto: montoFila(f.variacion, "variacion"),
-    acumulado: f.valor === null ? "—" : pesos(f.valor),
+    monto: oculto ? <CifraOculta /> : montoFila(f.variacion, "variacion"),
+    acumulado: oculto ? <CifraOculta /> : f.valor === null ? "—" : pesos(f.valor),
     href: null,
   }));
 }
@@ -89,7 +93,7 @@ function FilaHistorial({ fila }: { fila: Fila }) {
 
 function Historial({ d, enlazar }: { d: MetaDetalle; enlazar: boolean }) {
   const apartado = d.modo === "apartado";
-  const filas = d.modo === "apartado" ? filasAporte(d, enlazar) : filasValor(d.historial, d.creadaEl);
+  const filas = d.modo === "apartado" ? filasAporte(d, enlazar) : filasValor(d.historial, d.creadaEl, d.oculto === true);
   return (
     <section aria-label="Historial" className="@container min-w-0">
       <div className={`grid ${COLUMNAS} items-baseline gap-3 border-b border-raya px-2 pb-2 text-rotulo uppercase text-secundario`}>
@@ -139,11 +143,13 @@ function Condiciones({ d }: { d: MetaDetalle }) {
 /**
  * Detalle de una meta (N-17 a N-33): cuenta y modo, nombre, avance de
  * objetivo, barra, ritmo, notas, historial y condiciones. Todo llega
- * calculado de la API; aquí solo se arman frases.
+ * calculado de la API; aquí solo se arman frases. Una meta de inversión con
+ * las cifras ocultas (SPEC 14) muestra «••••» y no arma ritmo.
  */
 export function DetalleMeta({ detalle: d, fechaHoy, volver, acciones }: Props) {
   const cumplida = d.cumplidaEl !== null;
-  const ritmo = textoRitmo(d, fechaHoy, "largo");
+  const oculto = d.oculto === true;
+  const ritmo = oculto && !cumplida ? null : textoRitmo(d, fechaHoy, "largo");
   const nota = notaApartado(d) ?? notaInversion(d);
   const excedido = avisoExcedido(d);
   // Las filas de una meta por apartado no archivada abren su edición.
@@ -167,16 +173,28 @@ export function DetalleMeta({ detalle: d, fechaHoy, volver, acciones }: Props) {
 
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-          <span className="font-mono text-cifra-l tabular-nums">{d.avance === null ? "—" : pesos(d.avance)}</span>
+          {oculto ? (
+            <CifraOculta className="text-cifra-l" />
+          ) : (
+            <span className="font-mono text-cifra-l tabular-nums">{d.avance === null ? "—" : pesos(d.avance)}</span>
+          )}
           <span className="flex items-baseline gap-2">
             <span className="text-cuerpo text-secundario">de</span>
             <span className="font-mono text-cifra-m tabular-nums">{pesos(d.objetivo)}</span>
           </span>
         </div>
-        <BarraAvance porcentaje={d.porcentaje} alto="detalle" cumplida={cumplida} />
+        <BarraAvance porcentaje={d.porcentaje} alto="detalle" cumplida={cumplida} oculto={oculto} />
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 font-mono text-cifra-xs tabular-nums text-secundario">
-          <span>{textoPorcentaje(d.porcentaje)}</span>
-          <span>{textoFalta(d)}</span>
+          <span>{oculto ? <CifraOculta /> : textoPorcentaje(d.porcentaje)}</span>
+          <span>
+            {oculto && !cumplida ? (
+              <>
+                Faltan <CifraOculta />
+              </>
+            ) : (
+              textoFalta(d)
+            )}
+          </span>
         </div>
       </div>
 

@@ -19,6 +19,7 @@ import { formatearTasa } from "@/domain/dinero/formato";
 import { tasaImplicita } from "@/domain/dinero/tasa";
 import { aMenores } from "@/domain/dinero/entrada";
 import type { InversionDetalle, InversionResumen, Operacion, Posicion, Trm } from "@/domain/inversion/tipos";
+import { redactarInversion, redactarOperaciones } from "@/domain/privacidad/redactar";
 import type { Cuenta } from "@/services/cuentas";
 
 const HOY = "2026-11-11";
@@ -270,18 +271,18 @@ export function MuestraInversiones({ sufijo }: { sufijo: string }) {
       <div className="flex flex-col gap-8">
         <div>
           <Etiqueta>Cifras · USD con «≈ COP»</Etiqueta>
-          <CifrasInversion detalle={ETORO} />
+          <CifrasInversion detalle={redactarInversion(ETORO, false)} />
         </div>
         <div>
           <Etiqueta>Cifras · COP, sin posiciones (sin «≈»)</Etiqueta>
-          <CifrasInversion detalle={ACCIONES_COP} />
+          <CifrasInversion detalle={redactarInversion(ACCIONES_COP, false)} />
         </div>
       </div>
 
       <div>
         <Etiqueta>Tabla de posiciones · las cinco del diseño, con el bloque manual de RENEW abierto (tabla desde 1280 px, lista por debajo)</Etiqueta>
         <TablaPosiciones
-          detalle={ETORO}
+          detalle={redactarInversion(ETORO, false)}
           zona={ZONA}
           abierto="renew"
           bloque={<BloquePrecio detalle={ETORO} posicion={POSICIONES[4]} acciones={ACCIONES_PRECIO} formato="linea" alCerrar={() => {}} />}
@@ -295,17 +296,17 @@ export function MuestraInversiones({ sufijo }: { sufijo: string }) {
 
       <div>
         <Etiqueta>Cuenta vacía · Acciones COP (columnas «· COP», sin nota)</Etiqueta>
-        <TablaPosiciones detalle={ACCIONES_COP} zona={ZONA} />
+        <TablaPosiciones detalle={redactarInversion(ACCIONES_COP, false)} zona={ZONA} />
       </div>
 
       <div>
         <Etiqueta>Operaciones · venta con ganancia, compra y «Ya lo tenía»</Etiqueta>
-        <ListaOperaciones operaciones={OPERACIONES} moneda="USD" enlace={() => "/estilos"} />
+        <ListaOperaciones operaciones={redactarOperaciones(OPERACIONES, false)} moneda="USD" enlace={() => "/estilos"} />
       </div>
 
       <div>
         <Etiqueta>Operaciones · sin ninguna</Etiqueta>
-        <ListaOperaciones operaciones={[]} moneda="COP" />
+        <ListaOperaciones operaciones={{ oculto: false, operaciones: [] }} moneda="COP" />
       </div>
 
       <div>

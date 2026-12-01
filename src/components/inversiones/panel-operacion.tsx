@@ -21,15 +21,9 @@ import {
   type ValoresOperacion,
 } from "@/domain/inversion/formulario";
 import { enMoneda } from "@/domain/inversion/presentacion";
-import type {
-  BusquedaActivo,
-  ClaseOperacion,
-  InversionDetalle,
-  Moneda,
-  Operacion,
-  OperacionCambio,
-  OperacionCuerpo,
-} from "@/domain/inversion/tipos";
+import type { BusquedaActivo, ClaseOperacion, Moneda, OperacionCambio, OperacionCuerpo } from "@/domain/inversion/tipos";
+import type { InversionDetalleVista as InversionDetalle, OperacionVista as Operacion } from "@/domain/privacidad/redactar";
+import { CifraOculta } from "../privacidad/cifra-oculta";
 import { BloqueEliminar, PedirEliminar } from "../bloque-eliminar";
 import { Boton } from "../boton";
 import { CampoMonto } from "../campo-monto";
@@ -59,7 +53,10 @@ type Props = {
   detalle: Pick<InversionDetalle, "id" | "nombre" | "moneda" | "efectivo" | "posiciones" | "fechaHoy">;
   /** Todas las de la cuenta: las cerradas cuentan para saber si un símbolo ya está. */
   operaciones: readonly Operacion[];
-  /** `null`: alta (`&operacion=nueva`). Con operación: edición. */
+  /**
+   * `null`: alta (`&operacion=nueva`). Con operación: edición. Con las cifras
+   * ocultas (SPEC 14) su cantidad y su monto no llegaron: no se puede editar.
+   */
   operacion: Operacion | null;
   acciones: AccionesOperacion;
   /** Tras la salida de la hoja. Por defecto vuelve a `?inversion=<id>` (en `/estilos`, cierra la muestra). */
@@ -67,6 +64,9 @@ type Props = {
 };
 
 type Errores = Partial<Record<CampoOperacion, string>>;
+
+/** Con las cifras ocultas, la cantidad y el monto de la operación no llegaron al navegador (SPEC 14). */
+export const MENSAJE_EDICION_OCULTA = "Revela las cifras para editar esta operación.";
 
 /** Sin campo útil en el formulario: van al pie aunque la API mande `campo` (`CANTIDAD_INSUFICIENTE` trae `cantidad`). */
 const AL_PIE = new Set(["EFECTIVO_INSUFICIENTE", "CANTIDAD_INSUFICIENTE"]);
@@ -111,10 +111,13 @@ function validar(cantidad: string, total: string, moneda: Moneda): Errores {
  * derivado y la fecha. Edición: cantidad, total y fecha, y «Eliminar
  * operación». Los errores de línea de tiempo van al pie.
  */
-export function PanelOperacion({ detalle, operaciones, operacion, acciones, alCerrar }: Props) {
+export function PanelOperacion({ detalle, operaciones, operacion: pedida, acciones, alCerrar }: Props) {
   const router = useRouter();
   const panel = useRef<ControlPanel>(null);
   const { moneda } = detalle;
+  // Oculta: sin cantidad ni monto no hay qué editar; se avisa en vez del formulario.
+  const bloqueada = pedida !== null && (pedida.cantidad === null || pedida.monto === null);
+  const operacion = pedida !== null && pedida.cantidad !== null && pedida.monto !== null ? { ...pedida, cantidad: pedida.cantidad, monto: pedida.monto } : null;
   const esEdicion = operacion !== null;
 
   const [alta, setAlta] = useState<ValoresOperacion>(() => VALORES_OPERACION(detalle.fechaHoy));
@@ -324,6 +327,19 @@ export function PanelOperacion({ detalle, operaciones, operacion, acciones, alCe
     </div>
   );
 
+  if (bloqueada) {
+    return (
+      <PanelLateral ref={panel} titulo="Editar operación" ancho="amplio" alSolicitarCierre={() => void cerrar()}>
+        <div className="flex flex-col gap-3">
+          <p className="text-etiqueta font-normal text-secundario">
+            {ROTULO_CLASE[pedida.clase]} · {pedida.activo.simbolo} · {pedida.activo.nombre}
+          </p>
+          <p className="text-cuerpo">{MENSAJE_EDICION_OCULTA}</p>
+        </div>
+      </PanelLateral>
+    );
+  }
+
   const valoresCifras = esEdicion && edicion ? edicion : alta;
   const porUnidad = textoPorUnidad(valoresCifras.cantidad, valoresCifras.total, moneda);
   const clase: ClaseOperacion = operacion?.clase ?? alta.clase;
@@ -417,7 +433,9 @@ export function PanelOperacion({ detalle, operaciones, operacion, acciones, alCe
           placeholder="0"
           extra={
             posicionVendida && (
-              <span className="font-mono tabular-nums">Tienes {formatearCantidadCorta(posicionVendida.cantidad)}</span>
+              <span className="font-mono tabular-nums">
+                Tienes {posicionVendida.cantidad === null ? <CifraOculta /> : formatearCantidadCorta(posicionVendida.cantidad)}
+              </span>
             )
           }
         />
@@ -436,7 +454,8 @@ export function PanelOperacion({ detalle, operaciones, operacion, acciones, alCe
 
         {!esEdicion && alta.clase === "compra" && (
           <p className="-mt-3 text-etiqueta font-normal text-secundario">
-            Efectivo disponible <span className="font-mono tabular-nums">{enMoneda(detalle.efectivo, moneda)}</span>
+            Efectivo disponible{" "}
+            {detalle.efectivo === null ? <CifraOculta /> : <span className="font-mono tabular-nums">{enMoneda(detalle.efectivo, moneda)}</span>}
           </p>
         )}
         <CampoFecha

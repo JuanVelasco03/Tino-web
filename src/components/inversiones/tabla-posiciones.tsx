@@ -3,7 +3,9 @@ import Link from "next/link";
 import { formatearFechaSinAnio } from "@/domain/fecha/formato";
 import { formatearCantidad, formatearCantidadCorta } from "@/domain/inversion/cantidad";
 import { cifraColumna, equivalente, formatearPorcentaje, notaCotizacion } from "@/domain/inversion/presentacion";
-import type { InversionDetalle, Moneda, Posicion } from "@/domain/inversion/tipos";
+import type { Moneda } from "@/domain/inversion/tipos";
+import type { InversionDetalleVista as InversionDetalle, PosicionVista as Posicion } from "@/domain/privacidad/redactar";
+import { CifraOculta } from "../privacidad/cifra-oculta";
 import { colorSigno } from "./cifras-inversion";
 import { rutaInversion } from "./rutas";
 
@@ -25,6 +27,22 @@ const CIFRA = "text-right font-mono tabular-nums";
 /** «≈ 14.481.800» bajo una cifra, solo en USD. */
 function Equivalente({ cop, signo = false, className = "" }: { cop: bigint | null; signo?: boolean; className?: string }) {
   return <span className={`block font-mono text-cifra-xs tabular-nums text-secundario ${className}`}>{equivalente(cop, { signo, conCOP: false })}</span>;
+}
+
+/** Cifra de una columna, o «••••» si llegó oculta (SPEC 14). */
+function Cifra({ monto, moneda, signo = false }: { monto: bigint | null; moneda: Moneda; signo?: boolean }) {
+  return monto === null ? <CifraOculta /> : <>{cifraColumna(monto, moneda, signo)}</>;
+}
+
+/** Cantidad de la posición, o «••••»: cantidad × precio público daría el valor. */
+function Cantidad({ cantidad, corta = false }: { cantidad: string | null; corta?: boolean }) {
+  if (cantidad === null) return <CifraOculta />;
+  return <>{corta ? formatearCantidadCorta(cantidad) : formatearCantidad(cantidad)}</>;
+}
+
+/** Porcentaje del rendimiento; oculto con las demás cifras. */
+function Porcentaje({ valor, oculto }: { valor: number | null; oculto: boolean }) {
+  return oculto ? <CifraOculta /> : <>{formatearPorcentaje(valor)}</>;
 }
 
 /** Precio por unidad; el manual va subrayado en discontinuo latón. */
@@ -84,11 +102,13 @@ function CuentaVacia({ nombre }: { nombre: string }) {
  * `xl`, tabla de ocho columnas con el bloque de precio en línea bajo su fila;
  * por debajo, lista de dos columnas donde cada fila abre el precio. Cierran
  * «Efectivo disponible» y «Total cuenta» sobre doble raya. Toda cifra llega
- * de la API; en USD cada una lleva su «≈ COP».
+ * de la API; en USD cada una lleva su «≈ COP». Con las cifras ocultas (SPEC
+ * 14), cantidades, costos, valores, rendimientos y efectivo van en «••••», sin
+ * equivalente; precio y cotización se ven.
  */
 export function TablaPosiciones({ detalle, zona, abierto = null, bloque }: Props) {
-  const { moneda, posiciones } = detalle;
-  const usd = moneda === "USD";
+  const { moneda, posiciones, oculto } = detalle;
+  const usd = moneda === "USD" && !oculto;
   const soloLectura = detalle.archivadaEn !== null;
   const vacia = posiciones.length === 0;
 
@@ -122,21 +142,29 @@ export function TablaPosiciones({ detalle, zona, abierto = null, bloque }: Props
                     {p.nombre}
                   </span>
                 </span>
-                <span role="cell" className={`${CIFRA} text-cifra-s`}>{formatearCantidad(p.cantidad)}</span>
-                <span role="cell" className={`${CIFRA} text-cifra-s text-secundario`}>{cifraColumna(p.costoPromedio, moneda)}</span>
+                <span role="cell" className={`${CIFRA} text-cifra-s`}>
+                  <Cantidad cantidad={p.cantidad} />
+                </span>
+                <span role="cell" className={`${CIFRA} text-cifra-s text-secundario`}>
+                  <Cifra monto={p.costoPromedio} moneda={moneda} />
+                </span>
                 <span role="cell" className={`${CIFRA} text-cifra-s`}>
                   <Precio p={p} moneda={moneda} />
                 </span>
                 <span role="cell" className={CIFRA}>
-                  <span className="block text-cifra-s">{cifraColumna(p.valor, moneda)}</span>
+                  <span className="block text-cifra-s">
+                    <Cifra monto={p.valor} moneda={moneda} />
+                  </span>
                   {usd && <Equivalente cop={p.valorCop} />}
                 </span>
                 <span role="cell" className={CIFRA}>
-                  <span className={`block text-cifra-s ${colorSigno(p.rendimiento)}`}>{cifraColumna(p.rendimiento, moneda, true)}</span>
+                  <span className={`block text-cifra-s ${colorSigno(p.rendimiento)}`}>
+                    <Cifra monto={p.rendimiento} moneda={moneda} signo />
+                  </span>
                   {usd && <Equivalente cop={p.rendimientoCop} signo />}
                 </span>
                 <span role="cell" className={`${CIFRA} text-cifra-xs ${colorSigno(p.rendimientoPorcentaje)}`}>
-                  {formatearPorcentaje(p.rendimientoPorcentaje)}
+                  <Porcentaje valor={p.rendimientoPorcentaje} oculto={oculto} />
                 </span>
                 <span role="cell">
                   <Cotizacion p={p} detalle={detalle} zona={zona} soloLectura={soloLectura} />
@@ -154,7 +182,9 @@ export function TablaPosiciones({ detalle, zona, abierto = null, bloque }: Props
           </span>
           <span className="col-span-3" />
           <span role="cell" className={CIFRA}>
-            <span className="block text-cifra-s">{cifraColumna(detalle.efectivo, moneda)}</span>
+            <span className="block text-cifra-s">
+              <Cifra monto={detalle.efectivo} moneda={moneda} />
+            </span>
             {usd && <Equivalente cop={detalle.efectivoCop} />}
           </span>
           <span className="col-span-2" />
@@ -165,17 +195,19 @@ export function TablaPosiciones({ detalle, zona, abierto = null, bloque }: Props
           <span role="cell" className="text-cuerpo font-semibold">Total cuenta {detalle.nombre}</span>
           <span className="col-span-3" />
           <span role="cell" className={CIFRA}>
-            <span className="block text-cifra-s font-semibold">{cifraColumna(detalle.valorMercado, moneda)}</span>
+            <span className="block text-cifra-s font-semibold">
+              <Cifra monto={detalle.valorMercado} moneda={moneda} />
+            </span>
             {usd && <Equivalente cop={detalle.valorMercadoCop} />}
           </span>
           <span role="cell" className={CIFRA}>
             <span className={`block text-cifra-s font-semibold ${colorSigno(detalle.rendimiento)}`}>
-              {cifraColumna(detalle.rendimiento, moneda, true)}
+              <Cifra monto={detalle.rendimiento} moneda={moneda} signo />
             </span>
             {usd && <Equivalente cop={detalle.rendimientoCop} signo />}
           </span>
           <span role="cell" className={`${CIFRA} text-cifra-xs font-semibold ${colorSigno(detalle.rendimientoPorcentaje)}`}>
-            {formatearPorcentaje(detalle.rendimientoPorcentaje)}
+            <Porcentaje valor={detalle.rendimientoPorcentaje} oculto={oculto} />
           </span>
           <span />
         </div>
@@ -204,19 +236,30 @@ export function TablaPosiciones({ detalle, zona, abierto = null, bloque }: Props
                     <span className="font-mono text-cifra-xs tabular-nums text-secundario">
                       {/* Cada tramo entero: la línea solo se parte en el «·», nunca dentro de una cifra. */}
                       <span className="whitespace-nowrap">
-                        {formatearCantidadCorta(p.cantidad)} × <Precio p={p} moneda={moneda} />
+                        <Cantidad cantidad={p.cantidad} corta /> × <Precio p={p} moneda={moneda} />
                       </span>{" "}
-                      · <span className="whitespace-nowrap">costo {cifraColumna(p.costoPromedio, moneda)}</span>
+                      ·{" "}
+                      <span className="whitespace-nowrap">
+                        costo <Cifra monto={p.costoPromedio} moneda={moneda} />
+                      </span>
                     </span>
                     <span className={`text-etiqueta font-normal ${p.precioVencido ? "text-marca-texto" : "text-secundario"}`}>
                       {notaCotizacion(p, detalle.fechaHoy, zona)}
                     </span>
                   </span>
                   <span className="flex flex-col items-end text-right">
-                    <span className="font-mono text-cifra-s tabular-nums">{cifraColumna(p.valor, moneda)}</span>
+                    <span className="font-mono text-cifra-s tabular-nums">
+                      <Cifra monto={p.valor} moneda={moneda} />
+                    </span>
                     {usd && <Equivalente cop={p.valorCop} />}
                     <span className={`whitespace-nowrap font-mono text-cifra-xs tabular-nums ${colorSigno(p.rendimiento)}`}>
-                      {cifraColumna(p.rendimiento, moneda, true)} · {formatearPorcentaje(p.rendimientoPorcentaje)}
+                      {p.rendimiento === null ? (
+                        <CifraOculta />
+                      ) : (
+                        <>
+                          {cifraColumna(p.rendimiento, moneda, true)} · {formatearPorcentaje(p.rendimientoPorcentaje)}
+                        </>
+                      )}
                     </span>
                   </span>
                 </>
@@ -244,14 +287,18 @@ export function TablaPosiciones({ detalle, zona, abierto = null, bloque }: Props
         <div className="flex items-baseline justify-between gap-3 border-b border-linea py-3">
           <span className="text-cuerpo">Efectivo disponible</span>
           <span className="text-right">
-            <span className="block font-mono text-cifra-s tabular-nums">{cifraColumna(detalle.efectivo, moneda)}</span>
+            <span className="block font-mono text-cifra-s tabular-nums">
+              <Cifra monto={detalle.efectivo} moneda={moneda} />
+            </span>
             {usd && <Equivalente cop={detalle.efectivoCop} />}
           </span>
         </div>
         <div className="doble-raya flex items-baseline justify-between gap-3 py-3">
           <span className="text-cuerpo font-semibold">Total</span>
           <span className="text-right">
-            <span className="block font-mono text-cifra-s font-semibold tabular-nums">{cifraColumna(detalle.valorMercado, moneda)}</span>
+            <span className="block font-mono text-cifra-s font-semibold tabular-nums">
+              <Cifra monto={detalle.valorMercado} moneda={moneda} />
+            </span>
             {usd && <Equivalente cop={detalle.valorMercadoCop} />}
           </span>
         </div>

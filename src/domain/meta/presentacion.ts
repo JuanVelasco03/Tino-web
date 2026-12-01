@@ -217,21 +217,28 @@ export function montoFila(monto: bigint | null, tipo: "aporte" | "retiro" | "var
   return formatearDinero({ monto, moneda: "COP" }, { omitirCOP: true, signoMas: true });
 }
 
-export type PartesTotales = { avance: string; objetivo: string; sinTrm: string | null };
+/** `avance: null`: oculto (SPEC 14). */
+export type PartesTotales = { avance: string | null; objetivo: string; sinTrm: string | null };
 
-/** Piezas de la cabecera para dar estilo a cada cifra; `null` sin activas. */
-export function partesTotales(t: TotalesMetas, activas: readonly Meta[]): PartesTotales | null {
+type TotalesAnulables = Omit<TotalesMetas, "avance"> & { avance: bigint | null };
+
+/**
+ * Piezas de la cabecera para dar estilo a cada cifra; `null` sin activas. Con
+ * las cifras ocultas (SPEC 14), el avance total puede llegar en `null`, y las
+ * metas ocultas no cuentan como «sin TRM».
+ */
+export function partesTotales(t: TotalesAnulables, activas: readonly (Meta & { oculto?: boolean })[]): PartesTotales | null {
   if (activas.length === 0) return null;
-  const sinAvance = activas.filter((m) => m.avance === null).length;
+  const sinAvance = activas.filter((m) => m.avance === null && !m.oculto).length;
   const sinTrm = t.incompleto ? `· sin ${plural(sinAvance, "meta", "metas")} sin TRM` : null;
-  return { avance: pesos(t.avance), objetivo: pesos(t.objetivo), sinTrm };
+  return { avance: t.avance === null ? null : pesos(t.avance), objetivo: pesos(t.objetivo), sinTrm };
 }
 
 /** «En metas activas: 34.430.000 de 54.300.000» (corto, sin los dos puntos); sin activas «Sin metas activas.». */
 export function textoTotales(t: TotalesMetas, activas: readonly Meta[], formato: "largo" | "corto"): string {
   const p = partesTotales(t, activas);
   if (p === null) return "Sin metas activas.";
-  const base = `En metas activas${formato === "largo" ? ":" : ""} ${p.avance} de ${p.objetivo}`;
+  const base = `En metas activas${formato === "largo" ? ":" : ""} ${p.avance ?? "••••"} de ${p.objetivo}`;
   return p.sinTrm ? `${base} ${p.sinTrm}` : base;
 }
 
