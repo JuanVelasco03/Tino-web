@@ -107,10 +107,17 @@ export async function revelarConContrasena(contrasena: string): Promise<Resultad
 
 /**
  * URL de Google para revelar, con `prompt: "select_account"`. Regresa a
- * `/auth/revelar?destino=<ruta>`; `null` si Supabase no la dio.
+ * `/auth/revelar?destino=<ruta>` (con `&ventana=1` en una ventana emergente,
+ * SPEC 15); `null` si Supabase no la dio.
  */
-export async function urlRevelarConGoogle(origen: string, destino: string): Promise<string | null> {
-  const retorno = `${origen}/auth/revelar?destino=${encodeURIComponent(destinoPermitido(destino))}`;
+export async function urlRevelarConGoogle(
+  origen: string,
+  destino: string,
+  opciones: { ventana?: boolean } = {},
+): Promise<string | null> {
+  const consulta = new URLSearchParams({ destino: destinoPermitido(destino) });
+  if (opciones.ventana) consulta.set("ventana", "1");
+  const retorno = `${origen}/auth/revelar?${consulta.toString()}`;
   const { url } = await repositorio.urlAccesoGoogle(retorno, { elegirCuenta: true });
   return url;
 }

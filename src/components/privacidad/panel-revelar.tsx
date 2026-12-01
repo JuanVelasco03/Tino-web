@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import type { ResultadoVentana } from "@/domain/autenticacion/ventana";
 import type { MetodosRevelar } from "@/services/privacidad";
 import { useFocoDeRegreso } from "@/lib/foco-de-regreso";
 import { BotonGoogle } from "../acceso/boton-google";
@@ -16,7 +17,7 @@ export type EstadoRevelar = { error: string | null };
 export type AccionesRevelar = {
   /** Lee `contrasena` y `destino`; si es correcta, escribe el permiso y redirige al destino. */
   contrasena: (estado: EstadoRevelar, datos: FormData) => Promise<EstadoRevelar>;
-  /** Manda a Google; regresa por `/auth/revelar?destino=<ruta>`. */
+  /** Manda a Google por redirección (respaldo si la ventana se bloquea); regresa por `/auth/revelar?destino=<ruta>`. */
   google: (destino: string) => Promise<void>;
 };
 
@@ -29,6 +30,8 @@ type Props = {
   errorGoogle?: boolean;
   /** Tras cerrar. Por defecto vuelve a `ruta` (en `/estilos`, cierra la muestra). */
   alCerrar?: () => void;
+  /** Google en ventana emergente (SPEC 15). En `/estilos`, `false`: la muestra no abre Google. */
+  conVentana?: boolean;
 };
 
 export const MENSAJE_ERROR_GOOGLE = "No pudimos confirmar con Google. Inténtalo de nuevo.";
@@ -39,12 +42,23 @@ export const MENSAJE_ERROR_GOOGLE = "No pudimos confirmar con Google. Inténtalo
  * tiene identidad `email`, «Continuar con Google» si tiene `google`, ambas si
  * tiene las dos. Revela por 10 minutos.
  */
-export function PanelRevelar({ ruta, metodos, acciones, errorGoogle = false, alCerrar }: Props) {
+export function PanelRevelar({ ruta, metodos, acciones, errorGoogle = false, alCerrar, conVentana = true }: Props) {
   const router = useRouter();
   const panel = useRef<ControlPanel>(null);
   const formulario = useRef<HTMLFormElement>(null);
   const devolverFoco = useFocoDeRegreso();
   const [estado, enviar, pendiente] = useActionState(acciones.contrasena, { error: null });
+  const [errorVentana, setErrorVentana] = useState(false);
+
+  // Google en ventana (SPEC 15): con `ok` el permiso ya está en las cookies;
+  // volver a pedir la ruta cierra el panel y pinta las cifras.
+  const alTerminarGoogle = useCallback(
+    (resultado: ResultadoVentana) => {
+      setErrorVentana(resultado === "error");
+      if (resultado === "ok") router.replace(ruta, { scroll: false });
+    },
+    [router, ruta],
+  );
 
   // El foco va a la contraseña, que es la tarea (el panel enfoca el diálogo antes).
   useEffect(() => {
@@ -95,8 +109,11 @@ export function PanelRevelar({ ruta, metodos, acciones, errorGoogle = false, alC
 
         {metodos.google && (
           <div className="flex flex-col gap-3">
-            <BotonGoogle accion={acciones.google.bind(null, ruta)} />
-            {errorGoogle && <MensajeError mensaje={MENSAJE_ERROR_GOOGLE} />}
+            <BotonGoogle
+              accion={acciones.google.bind(null, ruta)}
+              ventana={conVentana ? { modo: "revelar", destino: ruta, alTerminar: alTerminarGoogle } : undefined}
+            />
+            {(errorGoogle || errorVentana) && <MensajeError mensaje={MENSAJE_ERROR_GOOGLE} />}
             <p className="text-etiqueta font-normal text-secundario">
               Si Google ya tiene tu sesión abierta, bastará con elegir la cuenta.
               {metodos.contrasena && " La contraseña da más garantía."}

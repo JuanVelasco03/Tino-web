@@ -34,7 +34,7 @@ export async function registrar(_estado: EstadoAcceso, datos: FormData): Promise
 
 /** Manda a la pantalla de consentimiento de Google; regresa por `/auth/google`. */
 export async function entrarConGoogle(): Promise<void> {
-  const url = await autenticacion.iniciarConGoogle(`${await origen()}/auth/google`);
+  const url = await autenticacion.iniciarConGoogle(await origen());
   redirect(url ?? "/login?error=google");
 }
 

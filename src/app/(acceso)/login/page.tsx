@@ -12,7 +12,9 @@ async function FormularioConAviso({ searchParams }: Pick<PageProps<"/login">, "s
 
   return (
     <FormularioLogin
-      accion={entrar} accionGoogle={entrarConGoogle}
+      accion={entrar}
+      accionGoogle={entrarConGoogle}
+      mensajeErrorGoogle={MENSAJES.google}
       mensajeInicial={mensajeInicial}
     />
   );
@@ -21,7 +23,7 @@ async function FormularioConAviso({ searchParams }: Pick<PageProps<"/login">, "s
 export default function PaginaLogin({ searchParams }: PageProps<"/login">) {
   return (
     <ColumnaAcceso>
-      <Suspense fallback={<FormularioLogin accion={entrar} accionGoogle={entrarConGoogle} />}>
+      <Suspense fallback={<FormularioLogin accion={entrar} accionGoogle={entrarConGoogle} mensajeErrorGoogle={MENSAJES.google} />}>
         <FormularioConAviso searchParams={searchParams} />
       </Suspense>
     </ColumnaAcceso>

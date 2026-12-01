@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useRouter } from "next/navigation";
+import { useActionState, useCallback, useState } from "react";
+import type { ResultadoVentana } from "@/domain/autenticacion/ventana";
 import { Boton } from "@/components/boton";
 import { BotonGoogle } from "./boton-google";
 import { CampoSubrayado } from "../campo-subrayado";
@@ -11,19 +13,32 @@ import type { AccionAcceso } from "./tipos";
 
 type Props = {
   accion: AccionAcceso;
-  /** Server action que manda a Google. */
+  /** Server action que manda a Google por redirección: el respaldo si la ventana se bloquea. */
   accionGoogle: () => Promise<void>;
+  /** «No pudimos entrar con Google…»: cuando la ventana avisa que falló. */
+  mensajeErrorGoogle: string;
   /** Mensaje a mostrar al cargar (p. ej. enlace de confirmación inválido). */
   mensajeInicial?: string;
 };
 
-export function FormularioLogin({ accion, accionGoogle, mensajeInicial }: Props) {
+export function FormularioLogin({ accion, accionGoogle, mensajeErrorGoogle, mensajeInicial }: Props) {
+  const router = useRouter();
   const [estado, enviar, pendiente] = useActionState(accion, { tipo: "inicial" });
-  const mensaje = estado.tipo === "error" ? estado.mensaje : mensajeInicial;
+  const [errorGoogle, setErrorGoogle] = useState(false);
+  const mensaje = estado.tipo === "error" ? estado.mensaje : errorGoogle ? mensajeErrorGoogle : mensajeInicial;
+
+  // Google en ventana (SPEC 15): con `ok` la sesión ya está en las cookies; se entra a la aplicación.
+  const alTerminarGoogle = useCallback(
+    (resultado: ResultadoVentana) => {
+      setErrorGoogle(resultado === "error");
+      if (resultado === "ok") router.replace("/");
+    },
+    [router],
+  );
 
   return (
     <>
-      <BotonGoogle accion={accionGoogle} />
+      <BotonGoogle accion={accionGoogle} ventana={{ modo: "entrar", alTerminar: alTerminarGoogle }} />
       <SeparadorCorreo />
       <form action={enviar} className="flex flex-col gap-4">
         <CampoSubrayado

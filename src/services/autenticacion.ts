@@ -111,9 +111,14 @@ export async function confirmarConCodigo(codigo: string): Promise<boolean> {
   return error === null;
 }
 
-/** URL de Google a la que mandar al navegador, o `null` si Supabase no la dio. */
-export async function iniciarConGoogle(urlRetorno: string): Promise<string | null> {
-  const { url } = await repositorio.urlAccesoGoogle(urlRetorno);
+/**
+ * URL de Google a la que mandar al navegador, o `null` si Supabase no la dio.
+ * Regresa a `/auth/google`; en una ventana emergente (SPEC 15), con
+ * `ventana=1`, que al terminar va a `/auth/listo` en lugar de a la aplicación.
+ */
+export async function iniciarConGoogle(origen: string, opciones: { ventana?: boolean } = {}): Promise<string | null> {
+  const retorno = `${origen}/auth/google${opciones.ventana ? "?ventana=1" : ""}`;
+  const { url } = await repositorio.urlAccesoGoogle(retorno);
   return url;
 }
 

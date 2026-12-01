@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { AvisoVentana } from "@/components/acceso/aviso-ventana";
+import { BotonGoogle } from "@/components/acceso/boton-google";
 import { Boton } from "@/components/boton";
 import { FilaCuenta } from "@/components/cuentas/fila-cuenta";
 import { TablaPosiciones } from "@/components/inversiones/tabla-posiciones";
@@ -90,6 +92,10 @@ async function ocultar(): Promise<void> {
   await esperar();
 }
 
+async function irAGoogle(): Promise<void> {
+  await esperar();
+}
+
 const METODOS: Record<"contrasena" | "google" | "ambos", MetodosRevelar> = {
   contrasena: { contrasena: true, google: false },
   google: { contrasena: false, google: true },
@@ -115,8 +121,9 @@ function Etiqueta({ children }: { children: ReactNode }) {
 
 /**
  * Cifras ocultas (SPEC 14): «••••», el control en sus dos estados, el panel
- * para revelar en sus tres variantes y una fila de Cuentas y una de
- * posiciones redactadas.
+ * para revelar en sus tres variantes, el botón de Google esperando la
+ * ventana y `/auth/listo` en sus dos resultados (SPEC 15), y una fila de
+ * Cuentas y una de posiciones redactadas.
  */
 export function MuestraPrivacidad({ sufijo }: { sufijo: string }) {
   const [panel, setPanel] = useState<keyof typeof METODOS | null>(null);
@@ -164,8 +171,28 @@ export function MuestraPrivacidad({ sufijo }: { sufijo: string }) {
             acciones={ACCIONES_REVELAR}
             errorGoogle={panel === "google"}
             alCerrar={() => setPanel(null)}
+            conVentana={false}
           />
         )}
+      </div>
+
+      <div>
+        <Etiqueta>BotonGoogle · esperando la ventana de Google (sigue pulsable)</Etiqueta>
+        <div className="max-w-[380px]">
+          <BotonGoogle accion={irAGoogle} esperandoInicial />
+        </div>
+      </div>
+
+      <div>
+        <Etiqueta>/auth/listo · AvisoVentana, bien y con error (si el navegador no deja cerrar la ventana)</Etiqueta>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="rounded-hoja border border-linea bg-superficie p-6">
+            <AvisoVentana aviso={{ modo: "revelar", resultado: "ok" }} avisar={false} />
+          </div>
+          <div className="rounded-hoja border border-linea bg-superficie p-6">
+            <AvisoVentana aviso={{ modo: "revelar", resultado: "error" }} avisar={false} />
+          </div>
+        </div>
       </div>
 
       <div>

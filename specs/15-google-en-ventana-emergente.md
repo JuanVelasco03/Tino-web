@@ -1,6 +1,6 @@
 # SPEC 15 — Google en ventana emergente
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01, SPEC 14
 > **Fecha:** 2026-11-30
 > **Objetivo:** Que «Continuar con Google», en el login y al revelar cifras, abra Google en una ventana aparte que se cierra sola al terminar, sin que la pestaña de Tino salga de la pantalla en la que está.
