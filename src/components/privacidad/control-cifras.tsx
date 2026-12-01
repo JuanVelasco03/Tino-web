@@ -28,10 +28,14 @@ function suscribirReloj(avisar: () => void) {
   return () => clearInterval(intervalo);
 }
 
-/** Minutos que faltan para `hasta`, al día cada pocos segundos. */
+/**
+ * Minutos que faltan para `hasta`, al día cada pocos segundos. En el servidor
+ * (y al hidratar) `null`: leer la hora al prerenderizar rompe el build de
+ * Next 16 y además no coincidiría con la del navegador.
+ */
 function useMinutos(hasta: string | null): number | null {
   const leer = () => (hasta === null ? null : minutosRestantes(hasta, Date.now()));
-  return useSyncExternalStore(suscribirReloj, leer, leer);
+  return useSyncExternalStore(suscribirReloj, leer, () => null);
 }
 
 const ACCION =
@@ -83,11 +87,13 @@ export function ControlCifras({ estado, ruta, ocultar, className = "" }: Props) 
     >
       <EyeOff size={18} strokeWidth={1.5} aria-hidden />
       <span>
-        Ocultar cifras ·{" "}
-        <span className="font-mono tabular-nums" suppressHydrationWarning>
-          {minutos}
-        </span>{" "}
-        min
+        Ocultar cifras
+        {minutos !== null && (
+          <>
+            {" · "}
+            <span className="font-mono tabular-nums">{minutos}</span> min
+          </>
+        )}
       </span>
     </button>
   );

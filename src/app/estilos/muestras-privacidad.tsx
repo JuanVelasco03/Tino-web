@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { Boton } from "@/components/boton";
 import { FilaCuenta } from "@/components/cuentas/fila-cuenta";
 import { TablaPosiciones } from "@/components/inversiones/tabla-posiciones";
@@ -96,6 +96,19 @@ const METODOS: Record<"contrasena" | "google" | "ambos", MetodosRevelar> = {
   ambos: { contrasena: true, google: true },
 };
 
+/** Vencimiento de la muestra revelada, fijado la primera vez que se lee en el navegador. */
+let hastaMuestra: string | null = null;
+
+function leerHasta(): string {
+  // Revelado hace un minuto: «· 9 min».
+  hastaMuestra ??= new Date(Date.now() + 9 * 60 * 1000 + 30 * 1000).toISOString();
+  return hastaMuestra;
+}
+
+function sinSuscripcion() {
+  return () => {};
+}
+
 function Etiqueta({ children }: { children: ReactNode }) {
   return <div className="mb-3 font-mono text-rotulo text-marca-texto">{children}</div>;
 }
@@ -107,8 +120,8 @@ function Etiqueta({ children }: { children: ReactNode }) {
  */
 export function MuestraPrivacidad({ sufijo }: { sufijo: string }) {
   const [panel, setPanel] = useState<keyof typeof METODOS | null>(null);
-  // Revelado hace un minuto: «· 9 min». Se fija al montar para no cambiar en cada render.
-  const [hasta] = useState(() => new Date(Date.now() + 9 * 60 * 1000 + 30 * 1000).toISOString());
+  // Solo en el navegador: leer la hora al prerenderizar `/estilos` (estática) rompe el build de Next 16.
+  const hasta = useSyncExternalStore(sinSuscripcion, leerHasta, () => null);
 
   return (
     <div className="flex flex-col gap-12">
@@ -126,7 +139,7 @@ export function MuestraPrivacidad({ sufijo }: { sufijo: string }) {
         <Etiqueta>ControlCifras · oculto y revelado</Etiqueta>
         <div className="flex flex-wrap gap-6">
           <ControlCifras estado={{ revelado: false }} ruta="/estilos" ocultar={ocultar} />
-          <ControlCifras estado={{ revelado: true, hasta }} ruta="/estilos" ocultar={ocultar} />
+          {hasta && <ControlCifras estado={{ revelado: true, hasta }} ruta="/estilos" ocultar={ocultar} />}
         </div>
       </div>
 
