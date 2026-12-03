@@ -377,7 +377,7 @@ export function HojaCaptura({ c }: { c: EstadoFormulario }) {
           </div>
         ) : (
           <>
-            <fieldset disabled={soloLectura !== null} className="m-0 flex min-h-0 flex-1 flex-col border-0 p-0">
+            <fieldset disabled={soloLectura !== null} className="m-0 flex min-h-0 w-full min-w-0 flex-1 flex-col border-0 p-0">
               <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6">
                 <div role="group" aria-label="Monto" className="flex max-w-full items-baseline gap-2">
                   {signo && (
@@ -435,7 +435,7 @@ export function HojaCaptura({ c }: { c: EstadoFormulario }) {
                 {c.errores.nota && <MensajeError mensaje={c.errores.nota} />}
               </div>
 
-              <div className="flex h-14 shrink-0 items-start gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
+              <div className="flex h-14 w-full min-w-0 max-w-full shrink-0 items-start gap-2 overflow-x-auto overscroll-x-contain px-4 [scrollbar-width:none]">
                 {chips.length > 0 ? (
                   chips.map((concepto) => (
                     <ChipCategoria
